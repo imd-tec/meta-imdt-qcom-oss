@@ -86,7 +86,7 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 | microSD Card | — | SDHC2 | sdhci | ✅ | ✅ | — | ❔ Untested, no card fitted |
 | MIPI DSI Display | Team Source TST070WSBE-196C 7" | DSI0 | drm/msm | ✅ | 🚧 Not supported yet | ❌ | ❔ Untested |
 | OTA Rootfs Updates | — | — | — | ✅ | ✅ | 🚧 | ❌ Reflash to update |
-| Sensors (IMU, magnetometer, temperature/humidity) | ST LSM6DSV, AKM AK09918C, Sensirion SHT40 | SSC I3C / I2C via the ADSP | — (sscrpcd, userspace) | 🚧 | ✅ | ❌ | ❌ No `sscrpcd` |
+| Sensors (IMU, magnetometer, temperature/humidity) | ST LSM6DSV, AKM AK09918C, Sensirion SHT40 | SSC I3C / I2C via the ADSP | — (sscrpcd, userspace) | 🚧 | ✅ | ✅ Kernel IIO and hwmon drivers | ❌ No `sscrpcd` |
 | PCIe Expansion (M.2 Key-E) | M.2 Key-E slot | PCIe0 | qcom-pcie | ✅ | ✅ | ✅ | ❔ Untested, no card fitted |
 | Remote Desktop (VNC) | — | Network | — | ✅ Multimedia images | ✅ Multimedia images | ❌ | ✅ RDP (GNOME Remote Desktop) |
 | systemd-boot as ARM64 UEFI App| — | — | — | ✅ | ✅ | ✅ | ✅ |
