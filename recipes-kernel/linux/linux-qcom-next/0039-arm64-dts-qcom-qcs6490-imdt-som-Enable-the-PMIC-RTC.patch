@@ -1,0 +1,35 @@
+From 472e86a3e7dd1673a48f4005c4c64731017924a8 Mon Sep 17 00:00:00 2001
+From: William Bright <william.bright@imd-tec.com>
+Date: Fri, 13 Nov 2026 10:27:12 +0000
+Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-som: Enable the PMIC RTC
+
+The PMK7325 RTC is left disabled by pmk8350.dtsi, so the SoM has no
+RTC. Enable it with allow-set-time.
+
+TZ blocks the write to the RTC control register, so the RTC can be read
+but not set from Linux. qcom,uefi-rtc-info was tried, but the offset in
+the RTCInfo UEFI variable is lost across a reboot on this board, as
+qseecom is not enabled for it.
+
+Signed-off-by: William Bright <william.bright@imd-tec.com>
+---
+ arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
+index b6d6d0f..76cf42a 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
++++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
+@@ -289,3 +289,9 @@
+ 		};
+ 	};
+ };
++
++&pmk8350_rtc {
++	allow-set-time;
++
++	status = "okay";
++};
+-- 
+2.34.1
+
