@@ -24,7 +24,7 @@ on:
         type: boolean
         default: true
       has-wifi:
-        description: Whether Wi-Fi (mlan0) is expected to work on this board
+        description: Whether the IW610 Wi-Fi (mlan0) is expected to work on this board
         type: boolean
         default: true
       wg-slot:

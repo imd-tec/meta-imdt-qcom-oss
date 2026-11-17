@@ -278,8 +278,8 @@ jobs:
       camera-ports: '0 4'
       # No SD card inserted in this fixture — flip once a card is fitted.
       has-sdcard: false
-      # IW416 enumerates on SDIO but no driver binds with the current image.
-      has-wifi: false
+      # Rev 5 IW610 (Murata LBES0ZZ2LL) on SDIO, driven by moal.
+      has-wifi: true
       wg-slot: ${{ needs.setup.outputs.wg-slot-8gb-1 }}
       is-pr: ${{ github.event_name == 'pull_request' }}
       pr-number: ${{ github.event_name == 'pull_request' && github.event.pull_request.number || 0 }}
@@ -301,7 +301,7 @@ jobs:
       mem-min-mb: '4500'
       camera-ports: '2 3 5 7'
       has-sdcard: false
-      # IW416 enumerates on SDIO but no driver binds with the current image.
+      # The Wi-Fi module's SDIO card fails to initialise on this board.
       has-wifi: false
       wg-slot: ${{ needs.setup.outputs.wg-slot-8gb-2 }}
       is-pr: ${{ github.event_name == 'pull_request' }}

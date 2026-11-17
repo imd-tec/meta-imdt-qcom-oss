@@ -103,20 +103,29 @@ actions:
       path: inline/wifi.yaml
       parameters:
         # Set to anything other than 'yes' on boards where Wi-Fi is not
-        # expected to work; the check then reports a skip instead of failing.
-        # Overridden per board by the CI workflow. (8 GB board: IW416 SDIO
-        # card enumerates but no driver binds with the current image.)
+        # expected to work; the checks then report a skip instead of failing.
+        # Overridden per board by the CI workflow. Rev 5 boards carry an
+        # NXP IW610 (Murata LBES0ZZ2LL), driven by NXP's moal.
         WIFI_PRESENT: 'yes'
       repository:
         metadata:
           format: Lava-Test Test Definition 1.0
           name: wifi
-          description: Wi-Fi interface presence check (mlan0)
+          description: IW610 Wi-Fi checks (SDIO card, moal, mlan0, scan)
         run:
           steps:
-          - if [ "$WIFI_PRESENT" != "yes" ]; then echo "Wi-Fi not expected on this board - skipping"; lava-test-case wifi-present --result skip; exit 0; fi
-          - WLAN_IF=$(ip link show mlan0 2>/dev/null) || true
-          - if [ -n "$WLAN_IF" ]; then lava-test-case wifi-present --result pass; else lava-test-case wifi-present --result fail; fi
+          - if [ "$WIFI_PRESENT" != "yes" ]; then echo "Wi-Fi not expected on this board - skipping"; for t in wifi-sdio-card wifi-driver wifi-present wifi-scan; do lava-test-case $t --result skip; done; exit 0; fi
+          - lava-test-case wifi-sdio-card --shell 'grep -qx 0x0215 /sys/bus/sdio/devices/*/device'
+          - lava-test-case wifi-driver --shell 'grep -q "^moal " /proc/modules'
+          # The firmware download takes a few seconds after moal loads
+          - WAITED=0; while [ "$WAITED" -lt 30 ] && [ ! -e /sys/class/net/mlan0 ]; do sleep 2; WAITED=$((WAITED+2)); done; echo "mlan0 wait took ${WAITED}s"
+          - if [ ! -e /sys/class/net/mlan0 ]; then dmesg | grep -iE 'moal|mlan|wlan|sdio|mmc1' | tail -n 30 || true; fi
+          - lava-test-case wifi-present --shell test -e /sys/class/net/mlan0
+          # Any access point in range proves the radio and firmware work
+          - ip link set mlan0 up || true
+          # A scan returns busy while another daemon scans, so fall back to its cached results
+          - BSS=0; for i in 1 2 3 4 5; do BSS=$(iw dev mlan0 scan 2>/dev/null | grep -c '^BSS ') || true; [ "$BSS" -gt 0 ] || BSS=$(iw dev mlan0 scan dump 2>/dev/null | grep -c '^BSS ') || true; [ "$BSS" -gt 0 ] && break; sleep 3; done; echo "Access points found $BSS"
+          - if [ "$BSS" -gt 0 ]; then lava-test-case wifi-scan --result pass --measurement "$BSS" --units bss; else lava-test-case wifi-scan --result fail; fi
 
     - from: inline
       name: ar1335-stream
