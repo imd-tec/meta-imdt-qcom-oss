@@ -1,6 +1,7 @@
 SUMMARY = "NXP IW610 Wi-Fi and Bluetooth firmware"
 DESCRIPTION = "Firmware and driver configuration for the NXP IW610 on the \
-QCS6490 SBC's Murata LBES0ZZ2LL module. linux-firmware does not ship it yet."
+Murata LBES0ZZ2LL module (QCS6490 SBC, QCS8550 SBC Rev 5). linux-firmware does \
+not ship it yet."
 HOMEPAGE = "https://github.com/nxp-imx/imx-firmware"
 SECTION = "kernel"
 LICENSE = "LicenseRef-Proprietary"
