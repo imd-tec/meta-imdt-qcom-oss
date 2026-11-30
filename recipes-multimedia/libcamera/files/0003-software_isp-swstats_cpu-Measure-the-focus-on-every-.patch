@@ -1,0 +1,309 @@
+From ab5ac7b53d7b28f5e1b03d34a5336e077cb2ad8f Mon Sep 17 00:00:00 2001
+From: William Bright <william.bright@imd-tec.com>
+Date: Mon, 30 Nov 2026 11:00:33 +0000
+Subject: [PATCH 3/5] software_isp: swstats_cpu: Measure the focus on every
+ frame
+
+Gather the squared, cored horizontal gradient of the pixels in the
+centre of the frame, together with their sum and count. An autofocus
+algorithm can normalise the energy by the brightness to get a measure
+that peaks when the image is sharp.
+
+The measure is taken for 8, 10 and 12 bit Bayer data, unpacked or CSI-2
+packed. Unlike the other statistics it is gathered on every frame, as an
+autofocus scan needs a measure for each lens position and one frame in
+four is too slow.
+
+Signed-off-by: William Bright <william.bright@imd-tec.com>
+Upstream-Status: Pending
+---
+ .../internal/software_isp/swisp_stats.h       |  13 ++
+ .../internal/software_isp/swstats_cpu.h       |  23 +++-
+ src/libcamera/software_isp/swstats_cpu.cpp    | 125 ++++++++++++++++--
+ 3 files changed, 149 insertions(+), 12 deletions(-)
+
+diff --git a/include/libcamera/internal/software_isp/swisp_stats.h b/include/libcamera/internal/software_isp/swisp_stats.h
+index d9d0d9be8..6ee1cebf1 100644
+--- a/include/libcamera/internal/software_isp/swisp_stats.h
++++ b/include/libcamera/internal/software_isp/swisp_stats.h
+@@ -43,6 +43,19 @@ struct SwIspStats {
+ 	 * \brief A histogram of luminance values of all the sampled pixels
+ 	 */
+ 	Histogram yHistogram;
++	/**
++	 * \brief Sum of the squared, cored horizontal gradients of the sampled
++	 *        pixels in the focus window, in 8 bit units
++	 */
++	uint64_t focusEnergy;
++	/**
++	 * \brief Sum of the 8 bit values of the pixels in the focus window
++	 */
++	uint64_t focusLuma;
++	/**
++	 * \brief Number of pixels in the focus window sums
++	 */
++	uint64_t focusSamples;
+ };
+ 
+ } /* namespace libcamera */
+diff --git a/include/libcamera/internal/software_isp/swstats_cpu.h b/include/libcamera/internal/software_isp/swstats_cpu.h
+index 551870921..7a4ea7d29 100644
+--- a/include/libcamera/internal/software_isp/swstats_cpu.h
++++ b/include/libcamera/internal/software_isp/swstats_cpu.h
+@@ -60,14 +60,16 @@ public:
+ 
+ 	void processLine0(uint32_t frame, unsigned int y, const uint8_t *src[], unsigned int statsBufferIndex = 0)
+ 	{
+-		if (frame % kStatPerNumFrames)
+-			return;
+-
+ 		if ((y & ySkipMask_) || y < static_cast<unsigned int>(window_.y) ||
+ 		    y >= (window_.y + window_.height))
+ 			return;
+ 
+-		(this->*stats0_)(src, stats_[statsBufferIndex]);
++		if (frame % kStatPerNumFrames == 0)
++			(this->*stats0_)(src, stats_[statsBufferIndex]);
++
++		/* The focus measure is taken on every frame */
++		if (y >= focusY0_ && y < focusY1_)
++			(this->*focus0_)(src, stats_[statsBufferIndex]);
+ 	}
+ 
+ 	void processLine2(uint32_t frame, unsigned int y, const uint8_t *src[], unsigned int statsBufferIndex = 0)
+@@ -102,12 +104,20 @@ private:
+ 	void statsBGGR12PLine0(const uint8_t *src[], SwIspStats &stats);
+ 	void statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats);
+ 
++	/* Focus measure over the centre of the frame, on the first line */
++	void focus8Line(const uint8_t *src[], SwIspStats &stats);
++	void focus16Line(const uint8_t *src[], SwIspStats &stats);
++	void focus10PLine(const uint8_t *src[], SwIspStats &stats);
++	void focus12PLine(const uint8_t *src[], SwIspStats &stats);
++
+ 	void processBayerFrame2(MappedFrameBuffer &in);
++	bool statsFrame_ = true;
+ 
+ 	processFrameFn processFrame_;
+ 
+ 	/* Variables set by configure(), used every line */
+ 	statsProcessFn stats0_;
++	statsProcessFn focus0_;
+ 	statsProcessFn stats2_;
+ 	bool swapLines_;
+ 
+@@ -122,6 +132,11 @@ private:
+ 	unsigned int sumShift_;
+ 
+ 	std::vector<SwIspStats> stats_;
++	unsigned int focusX0_ = 0;
++	unsigned int focusX1_ = 0;
++	unsigned int focusY0_ = 0;
++	unsigned int focusY1_ = 0;
++	unsigned int focusShift_ = 0;
+ 	SharedMemObject<SwIspStats> sharedStats_;
+ 	Benchmark bench_;
+ };
+diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
+index 7fb77ce7d..e0757b569 100644
+--- a/src/libcamera/software_isp/swstats_cpu.cpp
++++ b/src/libcamera/software_isp/swstats_cpu.cpp
+@@ -11,6 +11,8 @@
+ 
+ #include "libcamera/internal/software_isp/swstats_cpu.h"
+ 
++#include <stdlib.h>
++
+ #include <libcamera/base/log.h>
+ 
+ #include <libcamera/stream.h>
+@@ -375,6 +377,85 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
+ 	SWSTATS_FINISH_LINE_STATS()
+ }
+ 
++/* Differences smaller than this, in 8 bit units, are treated as noise */
++static constexpr int kFocusCore = 3;
++
++#define SWSTATS_FOCUS_ACCUMULATE(a, b)                       \
++	do {                                                  \
++		int d = abs(static_cast<int>(a) - static_cast<int>(b)) - kFocusCore; \
++		if (d > 0)                                    \
++			energy += d * d;                      \
++		luma += (a);                                  \
++		samples++;                                    \
++	} while (0)
++
++/* Same colour pixels are two apart, so compare each pixel with the next but one */
++void SwStatsCpu::focus8Line(const uint8_t *src[], SwIspStats &stats)
++{
++	const uint8_t *line = src[1];
++	uint64_t energy = 0, luma = 0, samples = 0;
++
++	for (unsigned int x = focusX0_; x < focusX1_; x++)
++		SWSTATS_FOCUS_ACCUMULATE(line[x], line[x + 2]);
++
++	stats.focusEnergy += energy;
++	stats.focusLuma += luma;
++	stats.focusSamples += samples;
++}
++
++void SwStatsCpu::focus16Line(const uint8_t *src[], SwIspStats &stats)
++{
++	const uint16_t *line = reinterpret_cast<const uint16_t *>(src[1]);
++	uint64_t energy = 0, luma = 0, samples = 0;
++
++	for (unsigned int x = focusX0_; x < focusX1_; x++) {
++		unsigned int a = line[x] >> focusShift_;
++		unsigned int b = line[x + 2] >> focusShift_;
++
++		SWSTATS_FOCUS_ACCUMULATE(a, b);
++	}
++
++	stats.focusEnergy += energy;
++	stats.focusLuma += luma;
++	stats.focusSamples += samples;
++}
++
++/* 10 bit CSI-2 packing, four pixels in five bytes with the top 8 bits first */
++void SwStatsCpu::focus10PLine(const uint8_t *src[], SwIspStats &stats)
++{
++	const uint8_t *line = src[1];
++	uint64_t energy = 0, luma = 0, samples = 0;
++
++	for (unsigned int x = focusX0_; x < focusX1_; x += 4) {
++		const uint8_t *p = line + x / 4 * 5;
++
++		SWSTATS_FOCUS_ACCUMULATE(p[0], p[2]);
++		SWSTATS_FOCUS_ACCUMULATE(p[1], p[3]);
++	}
++
++	stats.focusEnergy += energy;
++	stats.focusLuma += luma;
++	stats.focusSamples += samples;
++}
++
++/* 12 bit CSI-2 packing, two pixels in three bytes with the top 8 bits first */
++void SwStatsCpu::focus12PLine(const uint8_t *src[], SwIspStats &stats)
++{
++	const uint8_t *line = src[1];
++	uint64_t energy = 0, luma = 0, samples = 0;
++
++	for (unsigned int x = focusX0_; x < focusX1_; x += 2) {
++		const uint8_t *p = line + x / 2 * 3;
++
++		SWSTATS_FOCUS_ACCUMULATE(p[0], p[3]);
++		SWSTATS_FOCUS_ACCUMULATE(p[1], p[4]);
++	}
++
++	stats.focusEnergy += energy;
++	stats.focusLuma += luma;
++	stats.focusSamples += samples;
++}
++
+ /**
+  * \brief Reset state to start statistics gathering for a new frame
+  * \param[in] frame The frame number
+@@ -383,12 +464,19 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
+  */
+ void SwStatsCpu::startFrame(uint32_t frame)
+ {
+-	if (frame % kStatPerNumFrames)
+-		return;
+-
+ 	if (window_.width == 0)
+ 		LOG(SwStatsCpu, Error) << "Calling startFrame() without setWindow()";
+ 
++	/* The focus measure is gathered on every frame */
++	for (auto &s : stats_) {
++		s.focusEnergy = 0;
++		s.focusLuma = 0;
++		s.focusSamples = 0;
++	}
++
++	if (frame % kStatPerNumFrames)
++		return;
++
+ 	for (auto &s : stats_) {
+ 		s.sum_ = RGB<uint64_t>({ 0, 0, 0 });
+ 		s.yHistogram.fill(0);
+@@ -406,6 +494,15 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
+ {
+ 	bool valid = frame % kStatPerNumFrames == 0;
+ 
++	sharedStats_->focusEnergy = 0;
++	sharedStats_->focusLuma = 0;
++	sharedStats_->focusSamples = 0;
++	for (const auto &s : stats_) {
++		sharedStats_->focusEnergy += s.focusEnergy;
++		sharedStats_->focusLuma += s.focusLuma;
++		sharedStats_->focusSamples += s.focusSamples;
++	}
++
+ 	if (valid) {
+ 		sharedStats_->sum_ = RGB<uint64_t>({ 0, 0, 0 });
+ 		sharedStats_->yHistogram.fill(0);
+@@ -479,14 +576,19 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
+ 		switch (bayerFormat.bitDepth) {
+ 		case 8:
+ 			stats0_ = &SwStatsCpu::statsBGGR8Line0;
++			focus0_ = &SwStatsCpu::focus8Line;
+ 			sumShift_ = 0;
+ 			return 0;
+ 		case 10:
+ 			stats0_ = &SwStatsCpu::statsBGGR10Line0;
++			focus0_ = &SwStatsCpu::focus16Line;
++			focusShift_ = 2;
+ 			sumShift_ = 2;
+ 			return 0;
+ 		case 12:
+ 			stats0_ = &SwStatsCpu::statsBGGR12Line0;
++			focus0_ = &SwStatsCpu::focus16Line;
++			focusShift_ = 4;
+ 			sumShift_ = 4;
+ 			return 0;
+ 		}
+@@ -508,6 +610,7 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
+ 		xShift_ = 0;
+ 		sumShift_ = 0;
+ 		processFrame_ = &SwStatsCpu::processBayerFrame2;
++		focus0_ = (bitDepth == 10) ? &SwStatsCpu::focus10PLine : &SwStatsCpu::focus12PLine;
+ 
+ 		switch (bayerFormat.order) {
+ 		case BayerFormat::BGGR:
+@@ -570,6 +673,12 @@ void SwStatsCpu::setWindow(const Rectangle &window)
+ 	window_.width = (window_.width > xShift_ ? window_.width - xShift_ : 0);
+ 	window_.width &= ~(patternSize_.width - 1);
+ 	window_.height &= ~(patternSize_.height - 1);
++
++	/* Focus on the centre of the window, leaving room for the x + 2 reads */
++	focusX0_ = window_.x + (window_.width * 3 / 16 & ~3u);
++	focusX1_ = window_.x + (window_.width * 13 / 16 & ~3u);
++	focusY0_ = window_.y + (window_.height * 3 / 16 & ~3u);
++	focusY1_ = window_.y + (window_.height * 13 / 16 & ~3u);
+ }
+ 
+ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+@@ -589,7 +698,10 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+ 		/* linePointers[0] is not used by any stats0_ functions */
+ 		linePointers[1] = src;
+ 		linePointers[2] = src + stride_;
+-		(this->*stats0_)(linePointers, stats_[0]);
++		if (statsFrame_)
++			(this->*stats0_)(linePointers, stats_[0]);
++		if (y + window_.y >= focusY0_ && y + window_.y < focusY1_)
++			(this->*focus0_)(linePointers, stats_[0]);
+ 		src += stride_ * 2;
+ 	}
+ }
+@@ -604,10 +716,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+  */
+ void SwStatsCpu::processFrame(uint32_t frame, uint32_t bufferId, MappedFrameBuffer &input)
+ {
+-	if (frame % kStatPerNumFrames) {
+-		finishFrame(frame, bufferId);
+-		return;
+-	}
++	statsFrame_ = frame % kStatPerNumFrames == 0;
+ 
+ 	bench_.startFrame();
+ 	startFrame(frame);
