@@ -20,6 +20,8 @@ do_install() {
     install -d ${D}${nonarch_base_libdir}/firmware/nxp
     install -m 0644 ${S}/FwImage_IW610_SD/*.bin.se ${D}${nonarch_base_libdir}/firmware/nxp/
     install -m 0644 ${S}/wifi_mod_para.conf ${D}${nonarch_base_libdir}/firmware/nxp/
+    # The NXP EULA must ship with the firmware.
+    install -Dm 0644 ${S}/LICENSE.txt ${D}${datadir}/licenses/${PN}/LICENSE.txt
 }
 
-FILES:${PN} = "${nonarch_base_libdir}/firmware/nxp"
+FILES:${PN} = "${nonarch_base_libdir}/firmware/nxp ${datadir}/licenses/${PN}"
