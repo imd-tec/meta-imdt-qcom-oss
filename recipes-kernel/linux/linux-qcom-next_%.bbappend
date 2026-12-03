@@ -55,6 +55,7 @@ SRC_URI:append = " \
     file://0044-arm64-dts-qcom-qcs8550-imdt-sbc-Add-single-port-LT96.patch \
     file://0045-drm-msm-dsi-phy-Bias-the-7nm-PLL-to-read-its-output-.patch \
     file://0046-arm64-dts-qcom-qcs8550-imdt-sbc-Reserve-a-512-MiB-CM.patch \
+    file://0047-arm64-dts-qcom-qcs6490-imdt-sbc-Describe-the-audio-c.patch \
     file://configs/imdt.cfg \
     file://configs/ubuntu-support.cfg \
 "

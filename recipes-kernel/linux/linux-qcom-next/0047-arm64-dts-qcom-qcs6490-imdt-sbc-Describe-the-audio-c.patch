@@ -1,0 +1,158 @@
+From cd4620ef703a66da10eb1772ed0b32db9c913a23 Mon Sep 17 00:00:00 2001
+From: William Bright <william.bright@imd-tec.com>
+Date: Fri, 23 Oct 2026 13:01:30 +0100
+Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Describe the audio codec
+
+Describe the TLV320AIC3101 headphone codec on APPS_I2C and add an
+AudioReach sound card for it on Primary MI2S. The codec takes its MCLK
+from the on-board 12.288 MHz oscillator, plays back on DATA1 and
+captures on DATA0. Its reset is GPIO 34 on SoM 01.
+
+Assisted-by: Claude:claude-opus-5-5
+Signed-off-by: William Bright <william.bright@imd-tec.com>
+---
+ arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts | 99 +++++++++++++++++++
+ 1 file changed, 99 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+index 3f6b0ae84021..4a5cd3403476 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
++++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+@@ -9,6 +9,7 @@
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/leds/common.h>
+ #include "qcs6490-imdt-som.dtsi"
++#include "qcs6490-audioreach.dtsi"
+ 
+ /*
+  * kodiak.dtsi carve-outs don't match the memory map of the QCS6490
+@@ -59,6 +60,14 @@ aliases {
+ 		serial2 = &uart4;
+ 	};
+ 
++	/* Y2, the TLV320AIC3101 MCLK */
++	audio_mclk: audio-mclk {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <12288000>;
++		clock-output-names = "audio_mclk";
++	};
++
+ 	chosen {
+ 		stdout-path = "serial0:115200n8";
+ 	};
+@@ -163,6 +172,26 @@ led-sys {
+ 		};
+ 	};
+ 
++	/* U21, always on with +5V_PER */
++	vreg_audio_1v8: regulator-audio-1v8 {
++		compatible = "regulator-fixed";
++		regulator-name = "AUDIO_1V8";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++
++		vin-supply = <&per_5v_reg>;
++	};
++
++	/* U19, always on with +5V_PER */
++	vreg_audio_3v3: regulator-audio-3v3 {
++		compatible = "regulator-fixed";
++		regulator-name = "AUDIO_3V3";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++
++		vin-supply = <&per_5v_reg>;
++	};
++
+ 	cam_1v2_reg: regulator-cam-1v2 {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "cam_1v2_reg";
+@@ -598,6 +627,29 @@ cypd6125_ss_in: endpoint {
+ 			};
+ 		};
+ 	};
++
++	/* U18 on Primary MI2S, playback on DATA1 and capture on DATA0 */
++	audio_codec: audio-codec@18 {
++		compatible = "ti,tlv320aic3x";
++		reg = <0x18>;
++		#sound-dai-cells = <0>;
++
++		/* NAUDIO_RESET_1V8: GPIO 34 on SoM 01, GPIO 26 on SoM 02 */
++		reset-gpios = <&tlmm 34 GPIO_ACTIVE_LOW>;
++
++		pinctrl-0 = <&audio_reset_default>;
++		pinctrl-names = "default";
++
++		clocks = <&audio_mclk>;
++
++		AVDD-supply = <&vreg_audio_3v3>;
++		DRVDD-supply = <&vreg_audio_3v3>;
++		IOVDD-supply = <&vreg_audio_1v8>;
++		DVDD-supply = <&vreg_audio_1v8>;
++
++		/* MICBIAS feeds the headset mic */
++		ai3x-micbias-vg = <2>;
++	};
+ };
+ 
+ /* Expansion-header I2C (J1/J52, "CHARGER_I2C") */
+@@ -769,10 +821,57 @@ &sdhc_2 {
+ 	status = "okay";
+ };
+ 
++&sound {
++	compatible = "qcom,qcs6490-rb3gen2-sndcard";
++	model = "QCS6490-IMDT-SBC";
++
++	pinctrl-0 = <&mi2s0_data0>, <&mi2s0_data1>, <&mi2s0_sclk>, <&mi2s0_ws>;
++	pinctrl-names = "default";
++
++	mi2s0-playback-dai-link {
++		link-name = "Primary MI2S Playback";
++
++		codec {
++			sound-dai = <&audio_codec>;
++		};
++
++		cpu {
++			sound-dai = <&q6apmbedai PRIMARY_MI2S_RX>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++
++	mi2s0-capture-dai-link {
++		link-name = "Primary MI2S Capture";
++
++		codec {
++			sound-dai = <&audio_codec>;
++		};
++
++		cpu {
++			sound-dai = <&q6apmbedai PRIMARY_MI2S_TX>;
++		};
++
++		platform {
++			sound-dai = <&q6apm>;
++		};
++	};
++};
++
+ &tlmm {
+ 	/* Reserved I/Os: 32-33 ADSP, 48-51 NFC (trustzone-protected) */
+ 	gpio-reserved-ranges = <32 2>, <48 4>;
+ 
++	audio_reset_default: audio-reset-default-state {
++		pins = "gpio34";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-disable;
++	};
++
+ 	ccg_irq_default: ccg-irq-default-state {
+ 		pins = "gpio101";
+ 		function = "gpio";
