@@ -1,0 +1,42 @@
+From 760a432e4b6aac9a5484f389c4b93e972b86d044 Mon Sep 17 00:00:00 2001
+From: William Bright <william.bright@imd-tec.com>
+Date: Fri, 4 Dec 2026 14:23:05 +0000
+Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Enable DisplayPort over
+ USB-C
+
+The CYPD6125 enters DP alt mode on J53, but mdss_dp was left disabled,
+so no DP connector was registered and a USB-C to HDMI adapter showed
+nothing. Enable MDSS and the DP controller with all four lanes routed
+to the QMP combo PHY, as on the 8550 SBC.
+
+Signed-off-by: William Bright <william.bright@imd-tec.com>
+---
+ arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+index 4a5cd3403476..0472f77a1fb9 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
++++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+@@ -663,6 +663,18 @@ &ipa {
+ 	/delete-property/ memory-region;
+ };
+ 
++&mdss {
++	status = "okay";
++};
++
++&mdss_dp {
++	status = "okay";
++};
++
++&mdss_dp_out {
++	data-lanes = <0 1 2 3>;
++};
++
+ &pcie0 {
+ 	perst-gpios = <&tlmm 87 GPIO_ACTIVE_LOW>;
+ 	wake-gpios = <&tlmm 89 GPIO_ACTIVE_HIGH>;
+-- 
+2.34.1
+
