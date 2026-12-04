@@ -1,4 +1,4 @@
-From 590b55c532abb56d73601b7d44e01f724201875f Mon Sep 17 00:00:00 2001
+From 0487ac5be6d6f5229dee0e37e35feef10e3d2799 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Mon, 9 Nov 2026 12:05:44 +0000
 Subject: [PATCH] drm/msm/dsi: Restore the bonded mode PLL init
@@ -18,10 +18,10 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  2 files changed, 2 insertions(+), 17 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
-index f5d3e806f8fd..21a59d66e8dc 100644
+index 77ae08dcff4b..c110baadef1d 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy.h
-@@ -111,7 +111,6 @@ struct msm_dsi_phy {
+@@ -115,7 +115,6 @@ struct msm_dsi_phy {
  	struct msm_dsi_dphy_timing timing;
  	const struct msm_dsi_phy_cfg *cfg;
  	void *tuning_cfg;
@@ -30,7 +30,7 @@ index f5d3e806f8fd..21a59d66e8dc 100644
  	enum msm_dsi_phy_usecase usecase;
  	bool regulator_ldo_mode;
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
-index 5d805a797abd..984a66085dfb 100644
+index ce86dbf61889..d11b106f7268 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 @@ -426,11 +426,8 @@ static void dsi_pll_enable_pll_bias(struct dsi_pll_7nm *pll)
@@ -102,6 +102,3 @@ index 5d805a797abd..984a66085dfb 100644
  
  	/* make sure phy is turned off */
  	wmb();
--- 
-2.43.0
-

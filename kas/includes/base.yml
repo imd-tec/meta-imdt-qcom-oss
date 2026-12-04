@@ -17,9 +17,9 @@ defaults:
 repos:
   meta-qcom:
     url: https://github.com/qualcomm-linux/meta-qcom.git
-    # Latest master (2026-10-20), kernel qcom-next-7.3-rc4-20261014. The
+    # Latest master (2026-12-03), kernel qcom-next-7.4-rc4-20261202. The
     # recipes it dropped that we still use are vendored in this layer.
-    commit: 74a7ed802c91673a2a9cf19b0c6cb6541d7e016e
+    commit: b90beb40d98a09939c81688490eb653e359d322f
 
 
 

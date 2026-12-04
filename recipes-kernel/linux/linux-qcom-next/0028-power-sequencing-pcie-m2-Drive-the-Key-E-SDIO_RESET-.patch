@@ -1,4 +1,4 @@
-From 8a7c2b2d1c66c265ab829882dc89c183f6b17b3b Mon Sep 17 00:00:00 2001
+From e15471965f2ad0dbde686fa45f4d9867a1df83e2 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 23 Oct 2026 10:34:45 +0100
 Subject: [PATCH] power: sequencing: pcie-m2: Drive the Key E SDIO_RESET#
@@ -15,32 +15,32 @@ they are enabled.
 Assisted-by: Claude:claude-opus-5-5
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 ---
- drivers/power/sequencing/pwrseq-pcie-m2.c | 21 ++++++++++++++++++++-
- 1 file changed, 20 insertions(+), 1 deletion(-)
+ drivers/power/sequencing/pwrseq-pcie-m2.c | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/power/sequencing/pwrseq-pcie-m2.c b/drivers/power/sequencing/pwrseq-pcie-m2.c
-index cafa642a4b6b..54a13f90e85c 100644
+index 0618d8c4ed07..2a66d744934f 100644
 --- a/drivers/power/sequencing/pwrseq-pcie-m2.c
 +++ b/drivers/power/sequencing/pwrseq-pcie-m2.c
-@@ -39,6 +39,7 @@ struct pwrseq_pcie_m2_ctx {
- 	struct notifier_block nb;
- 	struct gpio_desc *w_disable1_gpio;
+@@ -41,6 +41,7 @@ struct pwrseq_pcie_m2_ctx {
  	struct gpio_desc *w_disable2_gpio;
+ 	struct gpio_desc *full_card_power_off_gpio;
+ 	struct gpio_desc *reset_gpio;
 +	struct gpio_desc *sdio_reset_gpio;
  	struct device *dev;
  	struct list_head pci_devices;
  	struct mutex list_lock;
-@@ -47,13 +48,23 @@ struct pwrseq_pcie_m2_ctx {
+@@ -49,13 +50,23 @@ struct pwrseq_pcie_m2_ctx {
  static int pwrseq_pcie_m2_vregs_enable(struct pwrseq_device *pwrseq)
  {
  	struct pwrseq_pcie_m2_ctx *ctx = pwrseq_device_get_drvdata(pwrseq);
 +	int ret;
-+
+ 
+-	return regulator_bulk_enable(ctx->num_vregs, ctx->regs);
 +	ret = regulator_bulk_enable(ctx->num_vregs, ctx->regs);
 +	if (ret)
 +		return ret;
- 
--	return regulator_bulk_enable(ctx->num_vregs, ctx->regs);
++
 +	return gpiod_set_value_cansleep(ctx->sdio_reset_gpio, 0);
  }
  
@@ -55,17 +55,15 @@ index cafa642a4b6b..54a13f90e85c 100644
  
  	return regulator_bulk_disable(ctx->num_vregs, ctx->regs);
  }
-@@ -562,6 +573,14 @@ static int pwrseq_pcie_m2_probe(struct platform_device *pdev)
- 		goto err_free_regulators;
- 	}
+@@ -672,6 +683,12 @@ static int pwrseq_pcie_m2_probe(struct platform_device *pdev)
+ 		return dev_err_probe(dev, PTR_ERR(ctx->reset_gpio),
+ 				     "Failed to get the RESET# GPIO\n");
  
 +	/* Left deasserted so a card using it as a chip enable stays on */
 +	ctx->sdio_reset_gpio = devm_gpiod_get_optional(dev, "sdio-reset", GPIOD_OUT_LOW);
-+	if (IS_ERR(ctx->sdio_reset_gpio)) {
-+		ret = dev_err_probe(dev, PTR_ERR(ctx->sdio_reset_gpio),
++	if (IS_ERR(ctx->sdio_reset_gpio))
++		return dev_err_probe(dev, PTR_ERR(ctx->sdio_reset_gpio),
 +				     "Failed to get the SDIO_RESET# GPIO\n");
-+		goto err_free_regulators;
-+	}
 +
  	config.parent = dev;
  	config.owner = THIS_MODULE;

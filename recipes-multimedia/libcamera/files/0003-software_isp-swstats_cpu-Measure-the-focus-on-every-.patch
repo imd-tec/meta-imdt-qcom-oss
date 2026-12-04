@@ -1,8 +1,7 @@
-From ab5ac7b53d7b28f5e1b03d34a5336e077cb2ad8f Mon Sep 17 00:00:00 2001
+From 8a411dcdc5cb578b1beadb0d3023748b31a7bcdc Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Mon, 30 Nov 2026 11:00:33 +0000
-Subject: [PATCH 3/5] software_isp: swstats_cpu: Measure the focus on every
- frame
+Subject: [PATCH] software_isp: swstats_cpu: Measure the focus on every frame
 
 Gather the squared, cored horizontal gradient of the pixels in the
 centre of the frame, together with their sum and count. An autofocus
@@ -23,10 +22,10 @@ Upstream-Status: Pending
  3 files changed, 149 insertions(+), 12 deletions(-)
 
 diff --git a/include/libcamera/internal/software_isp/swisp_stats.h b/include/libcamera/internal/software_isp/swisp_stats.h
-index d9d0d9be8..6ee1cebf1 100644
+index 65d826f6..10be5cf9 100644
 --- a/include/libcamera/internal/software_isp/swisp_stats.h
 +++ b/include/libcamera/internal/software_isp/swisp_stats.h
-@@ -43,6 +43,19 @@ struct SwIspStats {
+@@ -56,6 +56,19 @@ struct SwIspStats {
  	 * \brief A histogram of luminance values of all the sampled pixels
  	 */
  	Histogram yHistogram;
@@ -47,7 +46,7 @@ index d9d0d9be8..6ee1cebf1 100644
  
  } /* namespace libcamera */
 diff --git a/include/libcamera/internal/software_isp/swstats_cpu.h b/include/libcamera/internal/software_isp/swstats_cpu.h
-index 551870921..7a4ea7d29 100644
+index 55187092..7a4ea7d2 100644
 --- a/include/libcamera/internal/software_isp/swstats_cpu.h
 +++ b/include/libcamera/internal/software_isp/swstats_cpu.h
 @@ -60,14 +60,16 @@ public:
@@ -105,7 +104,7 @@ index 551870921..7a4ea7d29 100644
  	Benchmark bench_;
  };
 diff --git a/src/libcamera/software_isp/swstats_cpu.cpp b/src/libcamera/software_isp/swstats_cpu.cpp
-index 7fb77ce7d..e0757b569 100644
+index 74633815..0feaef72 100644
 --- a/src/libcamera/software_isp/swstats_cpu.cpp
 +++ b/src/libcamera/software_isp/swstats_cpu.cpp
 @@ -11,6 +11,8 @@
@@ -117,7 +116,7 @@ index 7fb77ce7d..e0757b569 100644
  #include <libcamera/base/log.h>
  
  #include <libcamera/stream.h>
-@@ -375,6 +377,85 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
+@@ -390,6 +392,85 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
  	SWSTATS_FINISH_LINE_STATS()
  }
  
@@ -203,7 +202,7 @@ index 7fb77ce7d..e0757b569 100644
  /**
   * \brief Reset state to start statistics gathering for a new frame
   * \param[in] frame The frame number
-@@ -383,12 +464,19 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
+@@ -398,12 +479,19 @@ void SwStatsCpu::statsGBRG12PLine0(const uint8_t *src[], SwIspStats &stats)
   */
  void SwStatsCpu::startFrame(uint32_t frame)
  {
@@ -225,8 +224,8 @@ index 7fb77ce7d..e0757b569 100644
 +
  	for (auto &s : stats_) {
  		s.sum_ = RGB<uint64_t>({ 0, 0, 0 });
- 		s.yHistogram.fill(0);
-@@ -406,6 +494,15 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
+ 		s.numPixels_ = 0;
+@@ -422,6 +510,15 @@ void SwStatsCpu::finishFrame(uint32_t frame, uint32_t bufferId)
  {
  	bool valid = frame % kStatPerNumFrames == 0;
  
@@ -241,8 +240,8 @@ index 7fb77ce7d..e0757b569 100644
 +
  	if (valid) {
  		sharedStats_->sum_ = RGB<uint64_t>({ 0, 0, 0 });
- 		sharedStats_->yHistogram.fill(0);
-@@ -479,14 +576,19 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
+ 		sharedStats_->numPixels_ = 0;
+@@ -497,14 +594,19 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
  		switch (bayerFormat.bitDepth) {
  		case 8:
  			stats0_ = &SwStatsCpu::statsBGGR8Line0;
@@ -262,7 +261,7 @@ index 7fb77ce7d..e0757b569 100644
  			sumShift_ = 4;
  			return 0;
  		}
-@@ -508,6 +610,7 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
+@@ -526,6 +628,7 @@ int SwStatsCpu::configure(const StreamConfiguration &inputCfg, unsigned int stat
  		xShift_ = 0;
  		sumShift_ = 0;
  		processFrame_ = &SwStatsCpu::processBayerFrame2;
@@ -270,7 +269,7 @@ index 7fb77ce7d..e0757b569 100644
  
  		switch (bayerFormat.order) {
  		case BayerFormat::BGGR:
-@@ -570,6 +673,12 @@ void SwStatsCpu::setWindow(const Rectangle &window)
+@@ -588,6 +691,12 @@ void SwStatsCpu::setWindow(const Rectangle &window)
  	window_.width = (window_.width > xShift_ ? window_.width - xShift_ : 0);
  	window_.width &= ~(patternSize_.width - 1);
  	window_.height &= ~(patternSize_.height - 1);
@@ -283,7 +282,7 @@ index 7fb77ce7d..e0757b569 100644
  }
  
  void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
-@@ -589,7 +698,10 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+@@ -607,7 +716,10 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
  		/* linePointers[0] is not used by any stats0_ functions */
  		linePointers[1] = src;
  		linePointers[2] = src + stride_;
@@ -295,7 +294,7 @@ index 7fb77ce7d..e0757b569 100644
  		src += stride_ * 2;
  	}
  }
-@@ -604,10 +716,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
+@@ -622,10 +734,7 @@ void SwStatsCpu::processBayerFrame2(MappedFrameBuffer &in)
   */
  void SwStatsCpu::processFrame(uint32_t frame, uint32_t bufferId, MappedFrameBuffer &input)
  {

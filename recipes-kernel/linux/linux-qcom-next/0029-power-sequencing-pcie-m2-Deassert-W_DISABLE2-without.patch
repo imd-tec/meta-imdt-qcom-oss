@@ -1,4 +1,4 @@
-From b7d348cb724e6f8bc501286c537a3c0617dd5897 Mon Sep 17 00:00:00 2001
+From 1550b1348ca3af5b090645acf421c28d92b0b672 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 23 Oct 2026 10:34:45 +0100
 Subject: [PATCH] power: sequencing: pcie-m2: Deassert W_DISABLE2# without a
@@ -24,18 +24,18 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 17 insertions(+), 12 deletions(-)
 
 diff --git a/drivers/power/sequencing/pwrseq-pcie-m2.c b/drivers/power/sequencing/pwrseq-pcie-m2.c
-index 54a13f90e85c..0b96499102eb 100644
+index 2a66d744934f..4a4957ff2f15 100644
 --- a/drivers/power/sequencing/pwrseq-pcie-m2.c
 +++ b/drivers/power/sequencing/pwrseq-pcie-m2.c
-@@ -41,6 +41,7 @@ struct pwrseq_pcie_m2_ctx {
- 	struct gpio_desc *w_disable2_gpio;
+@@ -43,6 +43,7 @@ struct pwrseq_pcie_m2_ctx {
+ 	struct gpio_desc *reset_gpio;
  	struct gpio_desc *sdio_reset_gpio;
  	struct device *dev;
 +	bool uart;
  	struct list_head pci_devices;
  	struct mutex list_lock;
  };
-@@ -423,24 +424,25 @@ static int pwrseq_pcie_m2_notify(struct notifier_block *nb, unsigned long action
+@@ -514,24 +515,25 @@ static int pwrseq_pcie_m2_notify(struct notifier_block *nb, unsigned long action
  
  	switch (action) {
  	case BUS_NOTIFY_ADD_DEVICE:
@@ -69,7 +69,7 @@ index 54a13f90e85c..0b96499102eb 100644
  			pwrseq_pcie_m2_remove_serdev(ctx, pdev);
  		else if (ctx->w_disable2_gpio)
  			gpiod_set_value_cansleep(ctx->w_disable2_gpio, 1);
-@@ -474,9 +476,10 @@ static int pwrseq_pcie_m2_register_notifier(struct pwrseq_pcie_m2_ctx *ctx)
+@@ -565,9 +567,10 @@ static int pwrseq_pcie_m2_register_notifier(struct pwrseq_pcie_m2_ctx *ctx)
  
  	/*
  	 * Register a PCI notifier for Key E connector that has PCIe as Port
@@ -82,7 +82,7 @@ index 54a13f90e85c..0b96499102eb 100644
  	    !pwrseq_pcie_m2_check_remote_node(ctx->dev, 0, 0, "pcie"))
  		return 0;
  
-@@ -493,7 +496,7 @@ static int pwrseq_pcie_m2_create_serdev(struct pwrseq_pcie_m2_ctx *ctx)
+@@ -584,7 +587,7 @@ static int pwrseq_pcie_m2_create_serdev(struct pwrseq_pcie_m2_ctx *ctx)
  	struct pci_dev *pdev = NULL;
  	int ret;
  
@@ -91,7 +91,7 @@ index 54a13f90e85c..0b96499102eb 100644
  	    !pwrseq_pcie_m2_check_remote_node(ctx->dev, 0, 0, "pcie"))
  		return 0;
  
-@@ -507,7 +510,7 @@ static int pwrseq_pcie_m2_create_serdev(struct pwrseq_pcie_m2_ctx *ctx)
+@@ -598,7 +601,7 @@ static int pwrseq_pcie_m2_create_serdev(struct pwrseq_pcie_m2_ctx *ctx)
  		if (!pwrseq_pcie_m2_pci_parent_matches(pdev, pci_parent))
  			continue;
  
@@ -100,7 +100,7 @@ index 54a13f90e85c..0b96499102eb 100644
  			ret = pwrseq_pcie_m2_create_serdev_one(ctx, pdev);
  			if (ret) {
  				dev_err_probe(ctx->dev, ret,
-@@ -598,6 +601,8 @@ static int pwrseq_pcie_m2_probe(struct platform_device *pdev)
+@@ -707,6 +710,8 @@ static int pwrseq_pcie_m2_probe(struct platform_device *pdev)
  	INIT_LIST_HEAD(&ctx->pci_devices);
  	ctx->dev = dev;
  

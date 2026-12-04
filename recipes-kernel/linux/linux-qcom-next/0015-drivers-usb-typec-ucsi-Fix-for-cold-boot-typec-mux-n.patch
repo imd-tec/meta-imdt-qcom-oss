@@ -1,4 +1,4 @@
-From a31018de81f21ed554fe752b592ce5989f23027d Mon Sep 17 00:00:00 2001
+From b793cc0a5083ce1b1106e47a93654c9def3ec1e6 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Tue, 11 Aug 2026 12:05:49 +0100
 Subject: [PATCH] drivers: usb: typec: ucsi: Fix for cold boot typec mux not
@@ -19,10 +19,10 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/usb/typec/ucsi/ucsi.c b/drivers/usb/typec/ucsi/ucsi.c
-index 269758f548d6..291922da45ad 100644
+index b72b78a88a4b..6b6e0030a5eb 100644
 --- a/drivers/usb/typec/ucsi/ucsi.c
 +++ b/drivers/usb/typec/ucsi/ucsi.c
-@@ -2067,7 +2067,9 @@ static u64 ucsi_get_supported_notifications(struct ucsi *ucsi)
+@@ -2079,7 +2079,9 @@ static u64 ucsi_get_supported_notifications(struct ucsi *ucsi)
  static int ucsi_init(struct ucsi *ucsi)
  {
  	struct ucsi_connector *con, *connector;
@@ -32,7 +32,7 @@ index 269758f548d6..291922da45ad 100644
  	u32 cci;
  	int ret;
  	int i;
-@@ -2137,8 +2139,13 @@ static int ucsi_init(struct ucsi *ucsi)
+@@ -2156,8 +2158,13 @@ static int ucsi_init(struct ucsi *ucsi)
  	mutex_unlock(&ucsi->ppm_lock);
  	if (ret)
  		return ret;

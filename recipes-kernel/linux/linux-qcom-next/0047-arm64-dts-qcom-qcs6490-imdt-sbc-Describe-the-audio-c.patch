@@ -1,4 +1,4 @@
-From cd4620ef703a66da10eb1772ed0b32db9c913a23 Mon Sep 17 00:00:00 2001
+From 2c98ddf12fd355cee6366beee32770aab921f8d3 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 23 Oct 2026 13:01:30 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Describe the audio codec

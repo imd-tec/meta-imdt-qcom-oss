@@ -1,4 +1,4 @@
-From 1b751be8532e81b0d50413f748e9ccfabc5bdb5a Mon Sep 17 00:00:00 2001
+From 23ea71fe0241d851d68a4a93d7b37a0006883d2a Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Mon, 9 Nov 2026 12:11:53 +0000
 Subject: [PATCH] drm/bridge: lt9611c: Reject non-CEA modes above 300 MHz
@@ -30,6 +30,3 @@ index 7fda09be01d4..84e254d38773 100644
  	return MODE_OK;
  }
  
--- 
-2.43.0
-

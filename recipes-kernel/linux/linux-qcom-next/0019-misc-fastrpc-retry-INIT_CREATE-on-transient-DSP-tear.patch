@@ -1,4 +1,4 @@
-From b958982cb0fd3718c43c8b9b1e9b2516b391f594 Mon Sep 17 00:00:00 2001
+From 05e4ef76a67cc4a3aab4d3b2b040069ef95f9de5 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Tue, 29 Sep 2026 11:00:00 +0100
 Subject: [PATCH] misc: fastrpc: retry INIT_CREATE on transient DSP teardown
@@ -29,7 +29,7 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 27 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/misc/fastrpc.c b/drivers/misc/fastrpc.c
-index da60deb56b28..e6e0bdd9f370 100644
+index 672da2a64b76..de4fe79d655d 100644
 --- a/drivers/misc/fastrpc.c
 +++ b/drivers/misc/fastrpc.c
 @@ -28,6 +28,7 @@
@@ -40,7 +40,7 @@ index da60deb56b28..e6e0bdd9f370 100644
  
  #define ADSP_DOMAIN_ID (0)
  #define MDSP_DOMAIN_ID (1)
-@@ -123,6 +124,15 @@
+@@ -125,6 +126,15 @@
  #define FASTRPC_RMID_INIT_MEM_MAP      10
  #define FASTRPC_RMID_INIT_MEM_UNMAP    11
  
@@ -56,7 +56,7 @@ index da60deb56b28..e6e0bdd9f370 100644
  /* Protection Domain(PD) ids */
  #define ROOT_PD		(0)
  #define USER_PD		(1)
-@@ -1708,8 +1718,23 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
+@@ -1872,8 +1882,23 @@ static int fastrpc_init_create_process(struct fastrpc_user *fl,
  	if (init.attrs)
  		sc = FASTRPC_SCALARS(FASTRPC_RMID_INIT_CREATE_ATTR, 4, 0);
  

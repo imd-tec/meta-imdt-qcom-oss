@@ -1,4 +1,4 @@
-From 6057c94141e1e97b632301dcb08ceac60233b867 Mon Sep 17 00:00:00 2001
+From 8f01c9a47c5e0da7446f263f922f8ebadf0b10fc Mon Sep 17 00:00:00 2001
 From: William Bright <William.Bright@imd-tec.com>
 Date: Wed, 8 Apr 2026 10:43:05 +0100
 Subject: [PATCH] media: i2c: ar1335: Add ON Semiconductor AR1335 camera sensor
@@ -15,8 +15,8 @@ v4l2-compliance tool]
  .../bindings/media/i2c/onnn,ar1335.yaml       |   12 +
  drivers/media/i2c/Kconfig                     |   10 +
  drivers/media/i2c/Makefile                    |    1 +
- drivers/media/i2c/ar1335.c                    | 1141 +++++++++++++++++
- 4 files changed, 1164 insertions(+)
+ drivers/media/i2c/ar1335.c                    | 1143 +++++++++++++++++
+ 4 files changed, 1166 insertions(+)
  create mode 100644 drivers/media/i2c/ar1335.c
 
 diff --git a/Documentation/devicetree/bindings/media/i2c/onnn,ar1335.yaml b/Documentation/devicetree/bindings/media/i2c/onnn,ar1335.yaml
@@ -64,7 +64,7 @@ index ea33cb60dbab..64ca54ced9e3 100644
                              ar1335_ep: endpoint {
                                      remote-endpoint = <&csi_in>;
 diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
-index 5add972fb31b..94cd89567a6f 100644
+index 11c30252540e..14705c1914dd 100644
 --- a/drivers/media/i2c/Kconfig
 +++ b/drivers/media/i2c/Kconfig
 @@ -60,6 +60,16 @@ config VIDEO_AR0521
@@ -85,7 +85,7 @@ index 5add972fb31b..94cd89567a6f 100644
  	tristate "GalaxyCore GC0308 sensor support"
  	select V4L2_CCI_I2C
 diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
-index 45019ce20a6c..a3ed35dd4a32 100644
+index 59e31af457cd..32f6388cddfc 100644
 --- a/drivers/media/i2c/Makefile
 +++ b/drivers/media/i2c/Makefile
 @@ -16,6 +16,7 @@ obj-$(CONFIG_VIDEO_ADV7511) += adv7511-v4l2.o
@@ -98,10 +98,10 @@ index 45019ce20a6c..a3ed35dd4a32 100644
  obj-$(CONFIG_VIDEO_APTINA_PLL) += aptina-pll.o
 diff --git a/drivers/media/i2c/ar1335.c b/drivers/media/i2c/ar1335.c
 new file mode 100644
-index 000000000000..b1aef8e4e592
+index 000000000000..1c3b30a8a6c3
 --- /dev/null
 +++ b/drivers/media/i2c/ar1335.c
-@@ -0,0 +1,1141 @@
+@@ -0,0 +1,1143 @@
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * ON Semiconductor AR1335 CMOS Image Sensor driver
@@ -614,6 +614,7 @@ index 000000000000..b1aef8e4e592
 +}
 +
 +static int ar1335_set_fmt(struct v4l2_subdev *sd,
++			  const struct v4l2_subdev_client_info *ci,
 +			  struct v4l2_subdev_state *state,
 +			  struct v4l2_subdev_format *format)
 +{
@@ -671,6 +672,7 @@ index 000000000000..b1aef8e4e592
 +}
 +
 +static int ar1335_get_selection(struct v4l2_subdev *sd,
++				const struct v4l2_subdev_client_info *ci,
 +				struct v4l2_subdev_state *state,
 +				struct v4l2_subdev_selection *sel)
 +{

@@ -1,3 +1,4 @@
+From 152dc68b03409f4fd521e4a2a097c6f231cb59e0 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Thu, 12 Nov 2026 12:00:00 +0000
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Add ADSP FastRPC remote
@@ -14,9 +15,11 @@ takes a synchronous external abort.
 
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 ---
- arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts | 17 ++++++++++++++++++++
- 1 file changed, 17 insertions(+)
+ arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
 
+diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
+index 44f6dba6ffe6..3129465514a3 100644
 --- a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
 @@ -5,6 +5,7 @@
@@ -27,7 +30,7 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  #include "qcs8550-imdt-som.dtsi"
  
  / {
-@@ -476,10 +477,28 @@
+@@ -466,11 +467,29 @@ &qupv3_id_1 {
  	status = "okay";
  };
  
@@ -44,6 +47,7 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  &remoteproc_adsp {
  	firmware-name = "qcom/sm8550/adsp.mbn",
  			"qcom/sm8550/adsp_dtb.mbn";
+ 
  	status = "okay";
 +
 +	glink-edge {

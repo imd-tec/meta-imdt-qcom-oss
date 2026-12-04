@@ -13,4 +13,4 @@ repos:
   # Pinned to the main matching meta-qcom's pin in base.yml, as meta-qcom's
   # ci/qcom-distro.yml tracks it unpinned. url and branch come from there.
   meta-qcom-distro:
-    commit: dba958cbed971dfdbb4c34bbf7bb4dc350aabf28
+    commit: 6a7d46c509be85965c1390137f607796530ee820

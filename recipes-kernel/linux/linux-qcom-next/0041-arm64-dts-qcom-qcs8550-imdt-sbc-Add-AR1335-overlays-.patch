@@ -1,4 +1,4 @@
-From 605460670fd8407226470127a933a465b55aa89e Mon Sep 17 00:00:00 2001
+From b7518edaecbc1b07d5ee4ee027a701a5d1cc17ba Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 14 Oct 2026 14:23:15 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Add AR1335 overlays for
@@ -27,9 +27,10 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi3.dtso
 
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 49bda0ffb1e1..cd52e425665c 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -282,6 +282,9 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc.dtb
+@@ -371,6 +371,9 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-retroidpocket-rp6.dtb
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-display.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-dsi-lt9611uxd.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi0.dtbo

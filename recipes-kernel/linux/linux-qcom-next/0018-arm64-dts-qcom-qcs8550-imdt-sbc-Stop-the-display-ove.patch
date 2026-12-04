@@ -1,4 +1,4 @@
-From 87addabb62c1d9b9e9d7eac660831db2f5c7b9c4 Mon Sep 17 00:00:00 2001
+From 1aff63e35c4eebc5a39ffe91c16a77917f3e5b4c Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Tue, 11 Aug 2026 16:00:19 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Stop the display overlay

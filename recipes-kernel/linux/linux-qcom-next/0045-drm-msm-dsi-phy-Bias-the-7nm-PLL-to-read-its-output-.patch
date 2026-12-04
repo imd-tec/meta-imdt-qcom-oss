@@ -1,4 +1,4 @@
-From a30b0ba34e71d45792ef498e1efced1bcf8d3938 Mon Sep 17 00:00:00 2001
+From 9c60f4c49ebd2950666a861a6554b2f567539f38 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 25 Nov 2026 12:06:45 +0000
 Subject: [PATCH] drm/msm/dsi/phy: Bias the 7nm PLL to read its output divider
@@ -22,7 +22,7 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 60 insertions(+), 8 deletions(-)
 
 diff --git a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
-index 984a66085dfb..b8ab83a3f990 100644
+index d11b106f7268..457947935394 100644
 --- a/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 +++ b/drivers/gpu/drm/msm/dsi/phy/dsi_phy_7nm.c
 @@ -80,6 +80,9 @@ struct pll_7nm_cached_state {
@@ -129,6 +129,3 @@ index 984a66085dfb..b8ab83a3f990 100644
  
  	snprintf(clk_name, sizeof(clk_name), "dsi%d_pll_bit_clk", pll_7nm->phy->id);
  
--- 
-2.43.0
-

@@ -1,8 +1,8 @@
-From a805710e202a0b4328d39e6c013e200b3f1da5d5 Mon Sep 17 00:00:00 2001
+From 08225daddf3d37ad7a6930a55ca4dde0e426b1c2 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 13 Nov 2026 10:00:00 +0000
-Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Add LT9611UXD DSI to
- HDMI overlay
+Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Add LT9611UXD DSI to HDMI
+ overlay
 
 Add an overlay for the Lontium LT9611UXD DSI to HDMI adapter on the J41
 display connector. The bridge sits at 0x49 on i2c13 (J41 pins 40/44)
@@ -13,16 +13,16 @@ low. Use it instead of the display and dsi-hdmi overlays.
 Assisted-by: Claude:claude-opus-5-5
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 ---
- arch/arm64/boot/dts/qcom/Makefile                  |   1 +
- .../dts/qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso   | 107 +++++++++++++
+ arch/arm64/boot/dts/qcom/Makefile             |   1 +
+ .../qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso  | 107 ++++++++++++++++++
  2 files changed, 108 insertions(+)
  create mode 100644 arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso
 
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
-index 5da8cbb9effb..b4f1dd054863 100644
+index 36fa346d98cb..49bda0ffb1e1 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -239,6 +239,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-imdt-sbc-ar1335-csi2.dtbo
+@@ -308,6 +308,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-imdt-sbc-ar1335-csi2.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-imdt-sbc-ar1335-csi3.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-imdt-sbc-display.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-imdt-sbc-dsi-hdmi.dtbo
@@ -32,7 +32,7 @@ index 5da8cbb9effb..b4f1dd054863 100644
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs6490-rb3gen2.dtb
 diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso
 new file mode 100644
-index 000000000000..a1b2c3d4e5f6
+index 000000000000..b15c38f9b1a6
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc-dsi-lt9611uxd.dtso
 @@ -0,0 +1,107 @@

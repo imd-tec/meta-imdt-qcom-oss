@@ -1,4 +1,4 @@
-From 08b43137aa4e5a27d8bdf3d55787380d3c31946d Mon Sep 17 00:00:00 2001
+From c3206800581b69151531ccdafaf6c5a3adebb135 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 23 Oct 2026 09:52:59 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Describe the M.2 Key-E

@@ -1,7 +1,7 @@
-From 8c9f81f84b77a3a14f9aaa3537eb6db6939c2e8a Mon Sep 17 00:00:00 2001
+From 56c64693cc60002d2ca5fe594ff8a8f6db426fac Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Mon, 30 Nov 2026 11:00:34 +0000
-Subject: [PATCH 5/5] ipa: simple: Add a contrast autofocus algorithm
+Subject: [PATCH] ipa: simple: Add a contrast autofocus algorithm
 
 Add an Af algorithm to the simple IPA. It steps the lens from infinity
 towards macro and records the focus measure of each step, waiting two
@@ -24,19 +24,19 @@ lens. Enable it for the AR1335 in continuous mode.
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 Upstream-Status: Pending
 ---
- src/ipa/simple/algorithms/af.cpp      | 470 ++++++++++++++++++++++++++
- src/ipa/simple/algorithms/af.h        | 125 +++++++
- src/ipa/simple/algorithms/meson.build |   1 +
- src/ipa/simple/data/ar1335.yaml       |   2 +
+ src/ipa/softisp/algorithms/af.cpp      | 470 +++++++++++++++++++++++++
+ src/ipa/softisp/algorithms/af.h        | 125 +++++++
+ src/ipa/softisp/algorithms/meson.build |   1 +
+ src/ipa/softisp/data/ar1335.yaml       |   2 +
  4 files changed, 598 insertions(+)
- create mode 100644 src/ipa/simple/algorithms/af.cpp
- create mode 100644 src/ipa/simple/algorithms/af.h
+ create mode 100644 src/ipa/softisp/algorithms/af.cpp
+ create mode 100644 src/ipa/softisp/algorithms/af.h
 
-diff --git a/src/ipa/simple/algorithms/af.cpp b/src/ipa/simple/algorithms/af.cpp
+diff --git a/src/ipa/softisp/algorithms/af.cpp b/src/ipa/softisp/algorithms/af.cpp
 new file mode 100644
-index 000000000..2a5fa96d3
+index 00000000..cbaf2d8a
 --- /dev/null
-+++ b/src/ipa/simple/algorithms/af.cpp
++++ b/src/ipa/softisp/algorithms/af.cpp
 @@ -0,0 +1,470 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +/*
@@ -66,7 +66,7 @@ index 000000000..2a5fa96d3
 +
 +LOG_DEFINE_CATEGORY(IPASoftAf)
 +
-+namespace ipa::soft::algorithms {
++namespace ipa::softisp::algorithms {
 +
 +int Af::init(IPAContext &context, const ValueNode &tuningData)
 +{
@@ -505,14 +505,14 @@ index 000000000..2a5fa96d3
 +
 +REGISTER_IPA_ALGORITHM(Af, "Af")
 +
-+} /* namespace ipa::soft::algorithms */
++} /* namespace ipa::softisp::algorithms */
 +
 +} /* namespace libcamera */
-diff --git a/src/ipa/simple/algorithms/af.h b/src/ipa/simple/algorithms/af.h
+diff --git a/src/ipa/softisp/algorithms/af.h b/src/ipa/softisp/algorithms/af.h
 new file mode 100644
-index 000000000..3dddcf3a7
+index 00000000..d7d1f164
 --- /dev/null
-+++ b/src/ipa/simple/algorithms/af.h
++++ b/src/ipa/softisp/algorithms/af.h
 @@ -0,0 +1,125 @@
 +/* SPDX-License-Identifier: LGPL-2.1-or-later */
 +/*
@@ -531,7 +531,7 @@ index 000000000..3dddcf3a7
 +
 +namespace libcamera {
 +
-+namespace ipa::soft::algorithms {
++namespace ipa::softisp::algorithms {
 +
 +class Af : public Algorithm
 +{
@@ -609,7 +609,7 @@ index 000000000..3dddcf3a7
 +
 +	/* Wait for the exposure to settle before scanning */
 +	bool pendingLocal_ = false;
-+	int32_t lastExposure_ = -1;
++	uint32_t lastExposure_ = UINT32_MAX;
 +	double lastGain_ = 0.0;
 +	unsigned int aeStable_ = 0;
 +	unsigned int aeWaited_ = 0;
@@ -636,25 +636,25 @@ index 000000000..3dddcf3a7
 +	unsigned int cooldown_ = 0;
 +};
 +
-+} /* namespace ipa::soft::algorithms */
++} /* namespace ipa::softisp::algorithms */
 +
 +} /* namespace libcamera */
-diff --git a/src/ipa/simple/algorithms/meson.build b/src/ipa/simple/algorithms/meson.build
-index 73c637220..1372b05a6 100644
---- a/src/ipa/simple/algorithms/meson.build
-+++ b/src/ipa/simple/algorithms/meson.build
+diff --git a/src/ipa/softisp/algorithms/meson.build b/src/ipa/softisp/algorithms/meson.build
+index d98f4b1f..ada9a243 100644
+--- a/src/ipa/softisp/algorithms/meson.build
++++ b/src/ipa/softisp/algorithms/meson.build
 @@ -1,6 +1,7 @@
  # SPDX-License-Identifier: CC0-1.0
  
- soft_simple_ipa_algorithms = files([
+ softisp_ipa_algorithms = files([
 +    'af.cpp',
      'adjust.cpp',
      'awb.cpp',
      'agc.cpp',
-diff --git a/src/ipa/simple/data/ar1335.yaml b/src/ipa/simple/data/ar1335.yaml
-index 56ff88630..44c8200fd 100644
---- a/src/ipa/simple/data/ar1335.yaml
-+++ b/src/ipa/simple/data/ar1335.yaml
+diff --git a/src/ipa/softisp/data/ar1335.yaml b/src/ipa/softisp/data/ar1335.yaml
+index 56ff8863..44c8200f 100644
+--- a/src/ipa/softisp/data/ar1335.yaml
++++ b/src/ipa/softisp/data/ar1335.yaml
 @@ -14,5 +14,7 @@ algorithms:
              -0.348832, 1.27547, 0.139729,
              -0.284895, -0.27456, 1.85881]

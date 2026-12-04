@@ -1,4 +1,4 @@
-From c1041f4cfcc03e29629367f80511420b021b4300 Mon Sep 17 00:00:00 2001
+From 1ecee7472695bee12084b108667bad60ad6102c2 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 21 Oct 2026 15:01:24 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Drive SM_RESOUT_N_1P8

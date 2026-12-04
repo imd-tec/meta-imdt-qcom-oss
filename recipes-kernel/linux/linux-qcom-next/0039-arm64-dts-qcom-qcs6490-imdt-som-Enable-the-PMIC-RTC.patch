@@ -1,4 +1,4 @@
-From 472e86a3e7dd1673a48f4005c4c64731017924a8 Mon Sep 17 00:00:00 2001
+From bdbe83156a4a852604c2c50c1267dcabdb347b0d Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 13 Nov 2026 10:27:12 +0000
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-som: Enable the PMIC RTC
@@ -17,10 +17,10 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 6 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
-index b6d6d0f..76cf42a 100644
+index b6d6d0f6d371..76cf42ae9267 100644
 --- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
 +++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
-@@ -289,3 +289,9 @@
+@@ -289,3 +289,9 @@ vreg_bob_3p296: bob {
  		};
  	};
  };
@@ -30,6 +30,3 @@ index b6d6d0f..76cf42a 100644
 +
 +	status = "okay";
 +};
--- 
-2.34.1
-

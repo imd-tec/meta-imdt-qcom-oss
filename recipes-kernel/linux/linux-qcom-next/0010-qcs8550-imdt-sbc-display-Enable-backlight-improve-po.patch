@@ -1,4 +1,4 @@
-From d8917be45b60d1cea43e3f780f11008718a7a1f3 Mon Sep 17 00:00:00 2001
+From 16f0420f65a4b6ad1368a2bbdc8d1c92dfb11d08 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Tue, 30 Jun 2026 09:43:06 +0100
 Subject: [PATCH] qcs8550-imdt-sbc-display: Enable backlight & improve power-up
@@ -26,7 +26,7 @@ index 0b7f7e594e2c..664947c2f282 100644
 +	startup-delay-us = <30000>;
  };
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
-index 59cacf863c91..f4d4d0bb8823 100644
+index 41e2aaf20939..a5e61c18607c 100644
 --- a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
 @@ -23,9 +23,14 @@ chosen {
@@ -46,8 +46,8 @@ index 59cacf863c91..f4d4d0bb8823 100644
 +		default-brightness-level = <26>;
  	};
  
- 	cam_1v2_reg: regulator-cam-1v2 {
-@@ -402,6 +407,15 @@ &pcie1_phy {
+ 	connector {
+@@ -369,6 +374,15 @@ &pcie1_phy {
  };
  
  &pm8550_gpios {
@@ -63,7 +63,7 @@ index 59cacf863c91..f4d4d0bb8823 100644
  	sd_card_detect_default: sd-card-detect-default-state {
  		pins = "gpio12";
  		function = "normal";
-@@ -412,6 +426,12 @@ sd_card_detect_default: sd-card-detect-default-state {
+@@ -379,6 +393,12 @@ sd_card_detect_default: sd-card-detect-default-state {
  	};
  };
  
@@ -73,10 +73,10 @@ index 59cacf863c91..f4d4d0bb8823 100644
 +	status = "okay";
 +};
 +
- &pm8550vs_d_gpios {
- 	eusb2_repeater_reset_default: eusb2-repeater-reset-default-state {
- 		pins = "gpio4";
-@@ -610,9 +630,17 @@ panel_en_default: panel-en-default-state {
+ &pm8550_rpmh_regulators {
+ 	vdd-bob1-supply = <&vph_pwr>;
+ 	vdd-bob2-supply = <&vph_pwr>;
+@@ -575,9 +595,17 @@ panel_en_default: panel-en-default-state {
  	panel_reset_default: panel-reset-default-state {
  		pins = "gpio133";
  		function = "gpio";
@@ -95,4 +95,4 @@ index 59cacf863c91..f4d4d0bb8823 100644
 +		drive-strength = <12>;
  	};
  
- 	pwr_per_en_default: pwr-per-en-default-state {
+ 	/* Force the on-board PCIe switch to select the GbE upstream port. */

@@ -1,4 +1,6 @@
+From 4947e9fd7f43abac6396125d0abc1649644cef5b Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
+Date: Thu, 3 Dec 2026 11:26:23 +0000
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Add AR1335 focus actuator
  overlays
 
@@ -13,10 +15,30 @@ not depend on the symbols of the camera overlays they are applied after.
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 Upstream-Status: Inappropriate [IMDT board specific]
 ---
+ arch/arm64/boot/dts/qcom/Makefile             |  8 ++++++
+ .../qcs8550-imdt-sbc-ar1335-csi0-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi1-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi2-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi3-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi4-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi5-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi6-vcm.dtso     | 28 +++++++++++++++++++
+ .../qcs8550-imdt-sbc-ar1335-csi7-vcm.dtso     | 28 +++++++++++++++++++
+ 9 files changed, 232 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi0-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi1-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi2-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi3-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi4-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi5-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi6-vcm.dtso
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi7-vcm.dtso
+
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index bec5bcda7121..5944bde56a8d 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -288,6 +288,14 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc.dtb
+@@ -378,6 +378,14 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi4.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi5.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi6.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi7.dtbo
@@ -33,6 +55,7 @@ diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefi
  
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi0-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi0-vcm.dtso
 new file mode 100644
+index 000000000000..f7b567d6ef5b
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi0-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -66,6 +89,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi1-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi1-vcm.dtso
 new file mode 100644
+index 000000000000..eecce76a60c5
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi1-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -99,6 +123,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi2-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi2-vcm.dtso
 new file mode 100644
+index 000000000000..ec4a94e6a511
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi2-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -132,6 +157,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi3-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi3-vcm.dtso
 new file mode 100644
+index 000000000000..122b90806378
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi3-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -165,6 +191,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi4-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi4-vcm.dtso
 new file mode 100644
+index 000000000000..c5ffbc1609b8
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi4-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -198,6 +225,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi5-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi5-vcm.dtso
 new file mode 100644
+index 000000000000..97cadd9cea85
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi5-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -231,6 +259,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi6-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi6-vcm.dtso
 new file mode 100644
+index 000000000000..2e400bb68b88
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi6-vcm.dtso
 @@ -0,0 +1,28 @@
@@ -264,6 +293,7 @@ new file mode 100644
 +};
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi7-vcm.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi7-vcm.dtso
 new file mode 100644
+index 000000000000..260862d939ff
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-ar1335-csi7-vcm.dtso
 @@ -0,0 +1,28 @@

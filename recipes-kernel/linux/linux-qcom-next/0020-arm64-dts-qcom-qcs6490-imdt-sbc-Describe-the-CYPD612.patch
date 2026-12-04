@@ -1,4 +1,4 @@
-From 0e3f1604bf5a5776a7ebc12d91ae55eb2c5f7a76 Mon Sep 17 00:00:00 2001
+From 2b867a067b6b43d84786c9eb0d0200e6aaea6114 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 16 Oct 2026 13:55:52 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: Describe the CYPD6125

@@ -11,14 +11,12 @@ FILESEXTRAPATHS:prepend := "${THISDIR}/linux-qcom-next:"
 # rather than trying to rebase it.
 SRC_URI:append = " \
     file://0001-arm64-dts-qcom-sm8550-add-SDHC4-controller-node.patch \
-    file://0002-dt-bindings-qcom-Document-IMDT-QCS8550-SBC-and-SoM.patch \
-    file://0003-arm64-dts-qcom-Add-IMDT-QCS8550-SBC.patch \
+    file://0003-arm64-dts-qcom-qcs8550-imdt-sbc-Add-the-IMDT-board-per.patch \
     file://0004-arm64-dts-qcom-qcs8550-imdt-sbc-Add-DSI-display-over.patch \
     file://0005-dt-bindings-media-i2c-Add-ON-Semiconductor-AR1335-se.patch \
     file://0006-media-i2c-ar1335-Add-ON-Semiconductor-AR1335-camera-.patch \
     file://0007-arm64-dts-qcom-qcs8550-imdt-sbc-Split-AR1335-CSI0-in.patch \
     file://0008-arm64-dts-qcom-qcs8550-imdt-sbc-Add-PCIe-switch-Key-.patch \
-    file://0009-arm64-dts-qcom-qcs8550-imdt-sbc-enable-zap-shader.patch \
     file://0010-qcs8550-imdt-sbc-display-Enable-backlight-improve-po.patch \
     file://0011-arm64-dts-qcom-Add-support-for-the-IMDT-QCS6490-SBC-.patch \
     file://0012-arm64-dts-qcom-qcs6490-imdt-sbc-detach-eMMC-inline-c.patch \

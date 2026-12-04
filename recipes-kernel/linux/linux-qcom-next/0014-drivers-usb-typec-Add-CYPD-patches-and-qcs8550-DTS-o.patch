@@ -1,4 +1,4 @@
-From e97d2e28cb1e9baaada87018d6dacaa87b225b8c Mon Sep 17 00:00:00 2001
+From bc556107df16fc904065b411105da4cfa628c6f0 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Thu, 6 Aug 2026 10:37:07 +0100
 Subject: [PATCH] drivers: usb: typec: Add CYPD patches and qcs8550 DTS overlay
@@ -13,16 +13,16 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
 ---
  arch/arm64/boot/dts/qcom/Makefile             |   1 +
  .../dts/qcom/qcs8550-imdt-sbc-cypd6125.dtso   | 101 ++++
- drivers/usb/typec/ucsi/ucsi.c                 |  10 +-
+ drivers/usb/typec/ucsi/ucsi.c                 |  33 +-
  drivers/usb/typec/ucsi/ucsi_ccg.c             | 452 ++++++++++++------
- 4 files changed, 413 insertions(+), 151 deletions(-)
+ 4 files changed, 420 insertions(+), 167 deletions(-)
  create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-cypd6125.dtso
 
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
-index b95745b47396..9ef35a976570 100644
+index 30fa278bf678..009b6e5ebf8b 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -274,6 +274,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc.dtb
+@@ -364,6 +364,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-retroidpocket-rp6.dtb
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-display.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi0.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-pcie-keyb.dtbo
@@ -138,30 +138,68 @@ index 000000000000..aa774906f67b
 +	remote-endpoint = <&cypd6125_ss_in>;
 +};
 diff --git a/drivers/usb/typec/ucsi/ucsi.c b/drivers/usb/typec/ucsi/ucsi.c
-index bef3f9b71d71..269758f548d6 100644
+index 9e453d216c16..b72b78a88a4b 100644
 --- a/drivers/usb/typec/ucsi/ucsi.c
 +++ b/drivers/usb/typec/ucsi/ucsi.c
-@@ -2212,10 +2212,16 @@ static void ucsi_init_work(struct work_struct *work)
+@@ -2247,6 +2247,7 @@ EXPORT_SYMBOL_GPL(ucsi_resume);
+ static void ucsi_init_work(struct work_struct *work)
+ {
+ 	struct ucsi *ucsi = container_of(work, struct ucsi, work.work);
++	int limit;
  	int ret;
  
  	ret = ucsi_init(ucsi);
--	if (ret)
-+	if (ret) {
- 		dev_err_probe(ucsi->dev, ret, "PPM init failed\n");
+@@ -2259,34 +2260,30 @@ static void ucsi_init_work(struct work_struct *work)
+ 	}
  
--	if (ret == -EPROBE_DEFER) {
-+		/*
-+		 * Retry on any error, not just -EPROBE_DEFER. A CCGx PPM can
-+		 * transiently fail init - it reports -EBUSY while servicing a
-+		 * VDM exchange with a port partner, and a PPM reset can take
-+		 * longer than the command timeout - but a later attempt
-+		 * succeeds.
-+		 */
- 		if (ucsi->work_count++ > UCSI_ROLE_SWITCH_WAIT_COUNT) {
- 			dev_err(ucsi->dev, "PPM init failed, stop trying\n");
- 			return;
+ 	/*
+-	 * -EPROBE_DEFER: the USB role switch is not registered yet. Wait
+-	 * up to ten seconds for it.
+-	 *
+ 	 * -EAGAIN: the PPM is not ready to answer commands correctly yet.
+ 	 * On some platforms that lasts for a short window during boot
+ 	 * (observed on Lenovo ThinkPad X1 Carbon Gen 14, where it affects
+ 	 * roughly half of all boots and a retry moments later succeeds).
+ 	 * One second is plenty for that.
+ 	 *
+-	 * Anything else is not going to change with a retry, so report it
+-	 * once and stop.
++	 * Anything else, including -EPROBE_DEFER while the USB role switch
++	 * is not registered yet, is retried for up to ten seconds. A CCGx
++	 * PPM can transiently fail init - it reports -EBUSY while servicing
++	 * a VDM exchange with a port partner, and a PPM reset can take
++	 * longer than the command timeout - but a later attempt succeeds.
+ 	 */
+-	if (ret == -EPROBE_DEFER || ret == -EAGAIN) {
+-		int limit = ret == -EPROBE_DEFER ? UCSI_ROLE_SWITCH_WAIT_COUNT :
+-						 UCSI_PPM_READY_WAIT_COUNT;
+-
+-		if (ucsi->work_count++ < limit) {
+-			dev_dbg(ucsi->dev, "PPM init failed (%pe), retrying\n",
+-				ERR_PTR(ret));
+-			queue_delayed_work(system_dfl_long_wq, &ucsi->work,
+-					   UCSI_ROLE_SWITCH_INTERVAL);
+-			return;
+-		}
+-		dev_err(ucsi->dev, "PPM init failed, stop trying\n");
++	limit = ret == -EAGAIN ? UCSI_PPM_READY_WAIT_COUNT :
++				 UCSI_ROLE_SWITCH_WAIT_COUNT;
++
++	if (ucsi->work_count++ < limit) {
++		dev_dbg(ucsi->dev, "PPM init failed (%pe), retrying\n",
++			ERR_PTR(ret));
++		queue_delayed_work(system_dfl_long_wq, &ucsi->work,
++				   UCSI_ROLE_SWITCH_INTERVAL);
+ 		return;
+ 	}
+ 
+-	dev_err_probe(ucsi->dev, ret, "PPM init failed\n");
++	dev_err_probe(ucsi->dev, ret, "PPM init failed, stop trying\n");
+ }
+ 
+ /**
 diff --git a/drivers/usb/typec/ucsi/ucsi_ccg.c b/drivers/usb/typec/ucsi/ucsi_ccg.c
-index f22082694f95..a1113de6d623 100644
+index c560d4539302..62f2c62d8ac2 100644
 --- a/drivers/usb/typec/ucsi/ucsi_ccg.c
 +++ b/drivers/usb/typec/ucsi/ucsi_ccg.c
 @@ -8,6 +8,7 @@
@@ -207,7 +245,7 @@ index f22082694f95..a1113de6d623 100644
  struct ccg_dev_info {
  #define CCG_DEVINFO_FWMODE_SHIFT (0)
  #define CCG_DEVINFO_FWMODE_MASK (0x3 << CCG_DEVINFO_FWMODE_SHIFT)
-@@ -207,6 +218,8 @@ struct ucsi_ccg {
+@@ -209,6 +220,8 @@ struct ucsi_ccg {
  	struct ccg_dev_info info;
  	/* version info for boot, primary and secondary */
  	struct version_info version[FW2 + 1];
@@ -216,7 +254,7 @@ index f22082694f95..a1113de6d623 100644
  	u32 fw_version;
  	/* CCG HPI communication flags */
  	unsigned long flags;
-@@ -233,6 +246,9 @@ struct ucsi_ccg {
+@@ -235,6 +248,9 @@ struct ucsi_ccg {
  	 */
  	spinlock_t op_lock;
  	struct op_region op_data;
@@ -226,7 +264,7 @@ index f22082694f95..a1113de6d623 100644
  };
  
  static int ccg_read(struct ucsi_ccg *uc, u16 rab, u8 *data, u32 len)
-@@ -665,6 +681,48 @@ static int ucsi_ccg_sync_control(struct ucsi *ucsi, u64 command, u32 *cci,
+@@ -694,6 +710,48 @@ static int ucsi_ccg_sync_control(struct ucsi *ucsi, u64 command, u32 *cci,
  	return ret;
  }
  
@@ -275,7 +313,7 @@ index f22082694f95..a1113de6d623 100644
  static const struct ucsi_operations ucsi_ccg_ops = {
  	.read_version = ucsi_ccg_read_version,
  	.read_cci = ucsi_ccg_read_cci,
-@@ -672,7 +730,9 @@ static const struct ucsi_operations ucsi_ccg_ops = {
+@@ -701,7 +759,9 @@ static const struct ucsi_operations ucsi_ccg_ops = {
  	.read_message_in = ucsi_ccg_read_message_in,
  	.sync_control = ucsi_ccg_sync_control,
  	.async_control = ucsi_ccg_async_control,
@@ -286,7 +324,7 @@ index f22082694f95..a1113de6d623 100644
  };
  
  static irqreturn_t ccg_irq_handler(int irq, void *data)
-@@ -685,7 +745,7 @@ static irqreturn_t ccg_irq_handler(int irq, void *data)
+@@ -714,7 +774,7 @@ static irqreturn_t ccg_irq_handler(int irq, void *data)
  
  	ret = ccg_read(uc, CCGX_RAB_INTR_REG, &intr_reg, sizeof(intr_reg));
  	if (ret)
@@ -295,7 +333,7 @@ index f22082694f95..a1113de6d623 100644
  
  	if (!intr_reg)
  		return IRQ_HANDLED;
-@@ -1038,72 +1098,172 @@ static int ccg_cmd_validate_fw(struct ucsi_ccg *uc, unsigned int fwid)
+@@ -1067,72 +1127,172 @@ static int ccg_cmd_validate_fw(struct ucsi_ccg *uc, unsigned int fwid)
  	return 0;
  }
  
@@ -513,7 +551,7 @@ index f22082694f95..a1113de6d623 100644
  }
  
  static int ccg_fw_update_needed(struct ucsi_ccg *uc,
-@@ -1112,6 +1272,7 @@ static int ccg_fw_update_needed(struct ucsi_ccg *uc,
+@@ -1141,6 +1301,7 @@ static int ccg_fw_update_needed(struct ucsi_ccg *uc,
  	struct device *dev = uc->dev;
  	int err;
  	struct version_info version[3];
@@ -521,7 +559,7 @@ index f22082694f95..a1113de6d623 100644
  
  	err = ccg_read(uc, CCGX_RAB_DEVICE_MODE, (u8 *)(&uc->info),
  		       sizeof(uc->info));
-@@ -1123,29 +1284,38 @@ static int ccg_fw_update_needed(struct ucsi_ccg *uc,
+@@ -1152,29 +1313,38 @@ static int ccg_fw_update_needed(struct ucsi_ccg *uc,
  	err = ccg_read(uc, CCGX_RAB_READ_ALL_VER, (u8 *)version,
  		       sizeof(version));
  	if (err) {
@@ -575,7 +613,7 @@ index f22082694f95..a1113de6d623 100644
  		*mode = FLASH_NOT_NEEDED;
  	}
  	return 0;
-@@ -1162,6 +1332,7 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
+@@ -1191,6 +1361,7 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
  	struct fw_config_table  fw_cfg;
  	u8 fw_cfg_sig[FW_CFG_TABLE_SIG_SIZE];
  	u8 *wr_buf;
@@ -583,7 +621,7 @@ index f22082694f95..a1113de6d623 100644
  
  	err = request_firmware(&fw, ccg_fw_names[mode], dev);
  	if (err) {
-@@ -1170,12 +1341,22 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
+@@ -1199,12 +1370,22 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
  		return err;
  	}
  
@@ -609,7 +647,7 @@ index f22082694f95..a1113de6d623 100644
  		if (err < 0)
  			goto release_fw;
  	}
-@@ -1297,18 +1478,6 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
+@@ -1326,18 +1507,6 @@ static int do_flash(struct ucsi_ccg *uc, enum enum_flash_mode mode)
  		dev_info(dev, "%s validated\n",
  			 (mode == PRIMARY) ? "FW2" :  "FW1");
  
@@ -628,7 +666,7 @@ index f22082694f95..a1113de6d623 100644
  release_mem:
  	kfree(wr_buf);
  
-@@ -1331,6 +1500,12 @@ static int ccg_fw_update(struct ucsi_ccg *uc, enum enum_flash_mode flash_mode)
+@@ -1360,6 +1529,12 @@ static int ccg_fw_update(struct ucsi_ccg *uc, enum enum_flash_mode flash_mode)
  		err = do_flash(uc, flash_mode);
  		if (err < 0)
  			return err;
@@ -641,7 +679,7 @@ index f22082694f95..a1113de6d623 100644
  		err = ccg_fw_update_needed(uc, &flash_mode);
  		if (err < 0)
  			return err;
-@@ -1340,51 +1515,46 @@ static int ccg_fw_update(struct ucsi_ccg *uc, enum enum_flash_mode flash_mode)
+@@ -1369,51 +1544,46 @@ static int ccg_fw_update(struct ucsi_ccg *uc, enum enum_flash_mode flash_mode)
  	return err;
  }
  
@@ -722,7 +760,7 @@ index f22082694f95..a1113de6d623 100644
  }
  
  static ssize_t do_flash_store(struct device *dev,
-@@ -1459,13 +1629,6 @@ static int ucsi_ccg_probe(struct i2c_client *client)
+@@ -1488,13 +1658,6 @@ static int ucsi_ccg_probe(struct i2c_client *client)
  			dev_err(uc->dev, "failed to get FW build information\n");
  	}
  
@@ -736,7 +774,7 @@ index f22082694f95..a1113de6d623 100644
  	status = get_fw_info(uc);
  	if (status < 0) {
  		dev_err(uc->dev, "get_fw_info failed - %d\n", status);
-@@ -1477,40 +1640,22 @@ static int ucsi_ccg_probe(struct i2c_client *client)
+@@ -1506,40 +1669,22 @@ static int ucsi_ccg_probe(struct i2c_client *client)
  	if (uc->info.mode & CCG_DEVINFO_PDPORTS_MASK)
  		uc->port_num++;
  
@@ -784,7 +822,7 @@ index f22082694f95..a1113de6d623 100644
  }
  
  static void ucsi_ccg_remove(struct i2c_client *client)
-@@ -1519,10 +1664,13 @@ static void ucsi_ccg_remove(struct i2c_client *client)
+@@ -1548,10 +1693,13 @@ static void ucsi_ccg_remove(struct i2c_client *client)
  
  	cancel_work_sync(&uc->pm_work);
  	cancel_work_sync(&uc->work);
@@ -802,7 +840,7 @@ index f22082694f95..a1113de6d623 100644
  }
  
  static const struct of_device_id ucsi_ccg_of_match_table[] = {
-@@ -1550,6 +1698,9 @@ static int ucsi_ccg_resume(struct device *dev)
+@@ -1579,6 +1727,9 @@ static int ucsi_ccg_resume(struct device *dev)
  	struct i2c_client *client = to_i2c_client(dev);
  	struct ucsi_ccg *uc = i2c_get_clientdata(client);
  
@@ -812,7 +850,7 @@ index f22082694f95..a1113de6d623 100644
  	return ucsi_resume(uc->ucsi);
  }
  
-@@ -1563,6 +1714,9 @@ static int ucsi_ccg_runtime_resume(struct device *dev)
+@@ -1592,6 +1743,9 @@ static int ucsi_ccg_runtime_resume(struct device *dev)
  	struct i2c_client *client = to_i2c_client(dev);
  	struct ucsi_ccg *uc = i2c_get_clientdata(client);
  

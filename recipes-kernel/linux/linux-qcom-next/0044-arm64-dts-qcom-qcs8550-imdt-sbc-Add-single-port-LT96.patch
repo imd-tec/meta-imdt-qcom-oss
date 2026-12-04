@@ -1,4 +1,6 @@
+From 7dc078347add74cad148d96bc2e23abf51ecb6a6 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
+Date: Thu, 3 Dec 2026 11:26:33 +0000
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Add single port LT9611UXD
  overlay
 
@@ -9,11 +11,17 @@ alone into port A. It leaves DSI1 free and supports up to 3840x2160 at
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 Upstream-Status: Inappropriate [IMDT board specific]
 ---
+ arch/arm64/boot/dts/qcom/Makefile             |   1 +
+ ...qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtso | 115 ++++++++++++++++++
+ 2 files changed, 116 insertions(+)
+ create mode 100644 arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtso
+
 diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefile
+index 5944bde56a8d..431416a504a3 100644
 --- a/arch/arm64/boot/dts/qcom/Makefile
 +++ b/arch/arm64/boot/dts/qcom/Makefile
-@@ -280,6 +280,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-aim300-aiot.dtb
- dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc.dtb
+@@ -370,6 +370,7 @@ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-retroidpocket-nova.dtb
+ dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-retroidpocket-rp6.dtb
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-display.dtbo
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-dsi-lt9611uxd.dtbo
 +dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtbo
@@ -22,6 +30,7 @@ diff --git a/arch/arm64/boot/dts/qcom/Makefile b/arch/arm64/boot/dts/qcom/Makefi
  dtb-$(CONFIG_ARCH_QCOM)	+= qcs8550-imdt-sbc-ar1335-csi2.dtbo
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtso b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtso
 new file mode 100644
+index 000000000000..86f736356e23
 --- /dev/null
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc-dsi-lt9611uxd-single.dtso
 @@ -0,0 +1,115 @@

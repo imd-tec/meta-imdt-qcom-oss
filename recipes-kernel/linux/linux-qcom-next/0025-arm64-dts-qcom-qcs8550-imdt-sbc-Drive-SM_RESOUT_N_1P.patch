@@ -1,4 +1,4 @@
-From 6c9120d7343fe320488084dd0e7d9ed88ebd91aa Mon Sep 17 00:00:00 2001
+From 07c60156059eae0e1840ce8d3b70d7de6e2093fe Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 21 Oct 2026 15:00:59 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs8550-imdt-sbc: Drive SM_RESOUT_N_1P8
@@ -15,13 +15,14 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 8 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
-index f4d4d0bb8823..cd72438c14a1 100644
+index a5e61c18607c..44f6dba6ffe6 100644
 --- a/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
 +++ b/arch/arm64/boot/dts/qcom/qcs8550-imdt-sbc.dts
-@@ -748,6 +748,14 @@ data3-pins {
+@@ -718,6 +718,14 @@ data3-pins {
+ 			drive-strength = <2>;
  		};
  	};
- 
++
 +	/* Carrier SM_RESOUT_N_1P8: enables the backlight buffer and reset LED */
 +	sm-resout-n-hog {
 +		gpio-hog;
@@ -29,7 +30,6 @@ index f4d4d0bb8823..cd72438c14a1 100644
 +		output-high;
 +		line-name = "sm-resout-n";
 +	};
-+
- 	wcd_default: wcd-reset-n-active-state {
- 		pins = "gpio108";
- 		function = "gpio";
+ };
+ 
+ &uart7 {

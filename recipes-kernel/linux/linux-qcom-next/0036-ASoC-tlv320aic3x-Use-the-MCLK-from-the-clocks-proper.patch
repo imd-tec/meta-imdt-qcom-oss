@@ -1,4 +1,4 @@
-From 43f9da3f2bba59e3193f448b1bb470ee30bd0603 Mon Sep 17 00:00:00 2001
+From 19b7751f2a9546fd4518669824c92c998a36335d Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Fri, 23 Oct 2026 12:59:51 +0100
 Subject: [PATCH] ASoC: tlv320aic3x: Use the MCLK from the clocks property
@@ -19,7 +19,7 @@ Signed-off-by: William Bright <william.bright@imd-tec.com>
  1 file changed, 13 insertions(+)
 
 diff --git a/sound/soc/codecs/tlv320aic3x.c b/sound/soc/codecs/tlv320aic3x.c
-index b38393a8130f..d7ee21ddd79a 100644
+index 032f32097131..1602638b6996 100644
 --- a/sound/soc/codecs/tlv320aic3x.c
 +++ b/sound/soc/codecs/tlv320aic3x.c
 @@ -29,6 +29,7 @@
@@ -50,9 +50,9 @@ index b38393a8130f..d7ee21ddd79a 100644
  	/* Fsref can be 44100 or 48000 */
  	fsref = (params_rate(params) % 11025 == 0) ? 44100 : 48000;
  	dual_rate = params_rate(params) >= 64000;
-@@ -1845,6 +1852,12 @@ int aic3x_probe(struct device *dev, struct regmap *regmap, kernel_ulong_t driver
- 	if (ret)
- 		return dev_err_probe(dev, ret, "Failed to request supplies\n");
+@@ -1857,6 +1864,12 @@ int aic3x_probe(struct device *dev, struct regmap *regmap, kernel_ulong_t driver
+ 		}
+ 	}
  
 +	/* MCLK is the default PLL and CLKDIV input until set_sysclk() picks another */
 +	aic3x->mclk = devm_clk_get_optional_enabled(dev, NULL);

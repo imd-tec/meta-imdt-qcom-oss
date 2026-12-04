@@ -1,4 +1,4 @@
-From e6fd8493372a41926ffb3dc45168bf3a6a9be430 Mon Sep 17 00:00:00 2001
+From 1c38ca0c1e090fea35fd1ba725d05e8e19052290 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 29 Jul 2026 18:55:00 +0100
 Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-sbc: detach eMMC inline crypto

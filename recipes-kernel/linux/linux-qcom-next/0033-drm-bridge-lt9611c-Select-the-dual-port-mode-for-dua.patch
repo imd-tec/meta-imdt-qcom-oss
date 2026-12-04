@@ -1,4 +1,4 @@
-From 6c065fc0ac022012d35e3f0e95e351ec702552a6 Mon Sep 17 00:00:00 2001
+From 2e937bc7bb1075e4ae011d60ea1f6a340edb79b4 Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Mon, 9 Nov 2026 13:09:14 +0000
 Subject: [PATCH] drm/bridge: lt9611c: Select the dual port mode for dual DSI
@@ -86,6 +86,3 @@ index ef1e9726fdd3..7fda09be01d4 100644
  	INIT_WORK(&lt9611c->work, lt9611c_hpd_work);
  
  	ret = devm_request_threaded_irq(&client->dev, client->irq, NULL,
--- 
-2.43.0
-

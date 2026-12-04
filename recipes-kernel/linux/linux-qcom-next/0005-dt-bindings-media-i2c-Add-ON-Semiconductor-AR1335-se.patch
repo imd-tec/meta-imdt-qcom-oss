@@ -1,4 +1,4 @@
-From 31b9e679f786773e326f475588a4be2137961c96 Mon Sep 17 00:00:00 2001
+From d40183d4cd600a34736e268b40536821d14eb50a Mon Sep 17 00:00:00 2001
 From: William Bright <William.Bright@imd-tec.com>
 Date: Wed, 8 Apr 2026 10:43:00 +0100
 Subject: [PATCH] dt-bindings: media: i2c: Add ON Semiconductor AR1335 sensor

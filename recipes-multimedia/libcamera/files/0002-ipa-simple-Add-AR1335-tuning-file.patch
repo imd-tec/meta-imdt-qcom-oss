@@ -1,4 +1,4 @@
-From 3e23de048c24815c7d248d1970b9fca136c558a3 Mon Sep 17 00:00:00 2001
+From fee1acb022a778d35842efe7c32b43f41dc7ee9c Mon Sep 17 00:00:00 2001
 From: William Bright <william.bright@imd-tec.com>
 Date: Wed, 1 Jul 2026 14:49:45 +0100
 Subject: [PATCH] ipa: simple: Add AR1335 tuning file
@@ -11,16 +11,16 @@ script internal to IMDT.
 Signed-off-by: William Bright <william.bright@imd-tec.com>
 Upstream-Status: Pending
 ---
- src/ipa/simple/data/ar1335.yaml | 18 ++++++++++++++++++
- src/ipa/simple/data/meson.build |  1 +
+ src/ipa/softisp/data/ar1335.yaml | 18 ++++++++++++++++++
+ src/ipa/softisp/data/meson.build |  1 +
  2 files changed, 19 insertions(+)
- create mode 100644 src/ipa/simple/data/ar1335.yaml
+ create mode 100644 src/ipa/softisp/data/ar1335.yaml
 
-diff --git a/src/ipa/simple/data/ar1335.yaml b/src/ipa/simple/data/ar1335.yaml
+diff --git a/src/ipa/softisp/data/ar1335.yaml b/src/ipa/softisp/data/ar1335.yaml
 new file mode 100644
 index 00000000..56ff8863
 --- /dev/null
-+++ b/src/ipa/simple/data/ar1335.yaml
++++ b/src/ipa/softisp/data/ar1335.yaml
 @@ -0,0 +1,18 @@
 +# SPDX-License-Identifier: CC0-1.0
 +%YAML 1.1
@@ -40,10 +40,10 @@ index 00000000..56ff8863
 +  - Adjust:
 +  - Agc:
 +...
-diff --git a/src/ipa/simple/data/meson.build b/src/ipa/simple/data/meson.build
-index 92795ee4..6b0565b2 100644
---- a/src/ipa/simple/data/meson.build
-+++ b/src/ipa/simple/data/meson.build
+diff --git a/src/ipa/softisp/data/meson.build b/src/ipa/softisp/data/meson.build
+index fd9aa0fa..564e3388 100644
+--- a/src/ipa/softisp/data/meson.build
++++ b/src/ipa/softisp/data/meson.build
 @@ -1,6 +1,7 @@
  # SPDX-License-Identifier: CC0-1.0
  
@@ -52,6 +52,3 @@ index 92795ee4..6b0565b2 100644
      'uncalibrated.yaml',
  ])
  
--- 
-2.43.0
-
