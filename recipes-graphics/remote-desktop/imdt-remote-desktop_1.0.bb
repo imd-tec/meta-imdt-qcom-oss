@@ -42,4 +42,9 @@ FILES:${PN} += "${systemd_system_unitdir}/remote-desktop.service"
 # weston-init creates the 'weston' user the service runs as.
 RDEPENDS:${PN} = "weston weston-init"
 
+# --renderer=gl with no display needs EGL's surfaceless platform, which only
+# Mesa's glvnd vendor has. The Adreno EGL now fills virtual-libegl-icd, so
+# Mesa's is no longer pulled in on the proprietary image without this.
+RDEPENDS:${PN} += "libegl-mesa"
+
 CONFFILES:${PN} = "${sysconfdir}/default/remote-desktop"
