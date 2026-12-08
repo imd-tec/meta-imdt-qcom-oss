@@ -34,6 +34,9 @@ RDEPENDS:${PN}:append:qcs8550 = " \
     imdt-ostree-bless \
 "
 
+# Puts the image's account IDs back when OSTree keeps a modified /etc/group.
+RDEPENDS:${PN} += "imdt-etc-ids-sync"
+
 RDEPENDS:${PN}:append:qcs8550 = " audioreach-topology-imdt"
 RDEPENDS:${PN}:append:qcs6490 = " audioreach-topology-imdt"
 

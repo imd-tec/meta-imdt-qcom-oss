@@ -1,0 +1,16 @@
+[Unit]
+Description=Sync /etc account IDs with the OSTree deployment
+Documentation=file://@SBINDIR@/imdt-etc-ids-sync
+DefaultDependencies=no
+After=systemd-remount-fs.service ostree-remount.service
+Before=systemd-sysusers.service systemd-tmpfiles-setup.service sysinit.target shutdown.target
+Conflicts=shutdown.target
+ConditionPathExists=/usr/etc/group
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=@SBINDIR@/imdt-etc-ids-sync
+
+[Install]
+WantedBy=sysinit.target

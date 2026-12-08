@@ -1,0 +1,129 @@
+#!/bin/sh
+# Bring /etc's account databases back in line with the deployment's /usr/etc.
+#
+# OSTree keeps a locally modified /etc/passwd, group, shadow or gshadow on every
+# deploy. The images allocate system IDs dynamically, so a kept file can carry
+# another image's or release's IDs, and dbus-daemon then fails to drop to its
+# group. Users and groups the image ships take the image's IDs, local ones stay.
+#
+# Usage: imdt-etc-ids-sync [ROOT]
+
+ROOT=${1:-}
+ETC=$ROOT/etc
+USR=$ROOT/usr/etc
+
+# Replace $1 with $2 when they differ, keeping $1's mode. $3 is the status of
+# the command that wrote $2; a failed or rootless result is never installed.
+install_if_changed() {
+	if [ "$3" -ne 0 ] || ! grep -q '^root:' "$2"; then
+		echo "imdt-etc-ids-sync: not updating $1, the merge failed" >&2
+		rm -f "$2"
+		return 1
+	fi
+	if cmp -s "$2" "$1"; then
+		rm -f "$2"
+		return 0
+	fi
+	mode=$(stat -c %a "$1")
+	chmod "$mode" "$2"
+	mv -f "$2" "$1"
+	echo "imdt-etc-ids-sync: updated $1"
+}
+
+# passwd: image users take the image's entry; local users stay unless a
+# system UID (below 1000) clashes with one the image uses. A clash above that
+# keeps both, as the local user may own files, and is reported.
+sync_passwd() {
+	[ -s "$USR/passwd" ] && [ -s "$ETC/passwd" ] || return 0
+	awk -F: -v OFS=: '
+		FNR == NR { name[$1] = 1; uid[$3] = $1; print; next }
+		($1 in name) || ($3 < 1000 && ($3 in uid)) { next }
+		($3 in uid) { print "imdt-etc-ids-sync: local user " $1 " shares UID " $3 " with " uid[$3] > "/dev/stderr" }
+		{ print }
+	' "$USR/passwd" "$ETC/passwd" > "$ETC/passwd.ids-sync"
+	install_if_changed "$ETC/passwd" "$ETC/passwd.ids-sync" $?
+}
+
+# shadow: keep local entries, add the image's for users /etc/shadow lacks.
+sync_shadow() {
+	[ -s "$USR/shadow" ] && [ -s "$ETC/shadow" ] || return 0
+	awk -F: -v OFS=: '
+		FNR == NR { if (!($1 in have)) { have[$1] = 1; print }; next }
+		!($1 in have) { print }
+	' "$ETC/shadow" "$USR/shadow" > "$ETC/shadow.ids-sync"
+	install_if_changed "$ETC/shadow" "$ETC/shadow.ids-sync" $?
+}
+
+# Merge member lists $1 and $2, keeping names that are users in /etc/passwd.
+MEMBERS_AWK='
+	function users(file,    line, f) {
+		while ((getline line < file) > 0) { split(line, f, ":"); valid[f[1]] = 1 }
+		close(file)
+	}
+	function merge(a, b,    out, seen, n, i, m, list) {
+		out = ""
+		list = a "," b
+		n = split(list, m, ",")
+		for (i = 1; i <= n; i++) {
+			if (m[i] == "" || (m[i] in seen) || !(m[i] in valid)) continue
+			seen[m[i]] = 1
+			if (out != "") out = out ","
+			out = out m[i]
+		}
+		return out
+	}
+'
+
+# group: image groups take the image's GID, members from both files; local
+# groups stay unless a system GID (below 1000) clashes with one the image uses.
+sync_group() {
+	[ -s "$USR/group" ] && [ -s "$ETC/group" ] || return 0
+	awk -F: -v OFS=: -v passwd="$ETC/passwd" "$MEMBERS_AWK"'
+		BEGIN { users(passwd) }
+		FNR == NR { local_mem[$1] = $4; local_line[$1] = $0; order[++n] = $1; next }
+		{ img[$1] = 1; gid[$3] = $1; $4 = merge($4, local_mem[$1]); print }
+		END {
+			for (i = 1; i <= n; i++) {
+				g = order[i]
+				if (g in img) continue
+				split(local_line[g], f, ":")
+				if (f[3] < 1000 && (f[3] in gid)) continue
+				if (f[3] in gid) print "imdt-etc-ids-sync: local group " f[1] " shares GID " f[3] " with " gid[f[3]] > "/dev/stderr"
+				f[4] = merge(f[4], "")
+				print f[1], f[2], f[3], f[4]
+			}
+		}
+	' "$ETC/group" "$USR/group" > "$ETC/group.ids-sync"
+	install_if_changed "$ETC/group" "$ETC/group.ids-sync" $?
+}
+
+# gshadow: one entry per group in the new /etc/group, local password and
+# admins first, members as in /etc/group.
+sync_gshadow() {
+	[ -s "$ETC/gshadow" ] || return 0
+	img_gshadow=$USR/gshadow
+	[ -f "$img_gshadow" ] || img_gshadow=/dev/null
+	awk -F: -v OFS=: '
+		FILENAME == ARGV[1] { if (!($1 in loc)) loc[$1] = $0; next }
+		FILENAME == ARGV[2] { if (!($1 in img)) img[$1] = $0; next }
+		{
+			if ($1 in loc) line = loc[$1]
+			else if ($1 in img) line = img[$1]
+			else line = $1 ":!::"
+			split(line, f, ":")
+			print $1, f[2], f[3], $4
+		}
+	' "$ETC/gshadow" "$img_gshadow" "$ETC/group" > "$ETC/gshadow.ids-sync"
+	install_if_changed "$ETC/gshadow" "$ETC/gshadow.ids-sync" $?
+}
+
+# gshadow follows the merged group, so skip it when that merge failed.
+rc=0
+sync_passwd || rc=1
+sync_shadow || rc=1
+if sync_group; then
+	sync_gshadow || rc=1
+else
+	rc=1
+fi
+exit $rc
