@@ -8,3 +8,7 @@ do_install:append() {
 }
 
 FILES:${PN} += "${systemd_system_unitdir}/weston.service.d/wait-for-drm.conf"
+
+# Apply sysusers.d's "m weston network" at build time, so first boot leaves /etc/group as shipped
+GROUPADD_PARAM:${PN}:append = "; --system network"
+USERMOD_PARAM:${PN} = "--append --groups network ${WESTON_USER}"
