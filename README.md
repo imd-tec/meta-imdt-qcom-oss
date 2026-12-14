@@ -764,8 +764,25 @@ one that is not fitted fails to probe.
 
 > [!WARNING]
 > IM-SOM-6491 support is in bring-up and has not been tested on hardware yet.
-> A factory-blank UFS device also needs its LUNs provisioned once before it
-> can be flashed, and the tarball does not do this yet.
+
+#### Provisioning the UFS (IM-SOM-6491 only)
+
+A factory-blank UFS has no LUNs, so it must be provisioned once before its
+first flash. Use Qualcomm's QCS6490 provisioning package, as for the RB3 Gen 2.
+Its `provision_1_3.xml` creates the boot LUNs at 16 MB, which the UFS layout
+needs; `provision_1_2.xml` is too small for it. LUN0 grows to fill the device.
+
+With the board in EDL:
+
+```bash
+wget https://artifacts.codelinaro.org/artifactory/codelinaro-le/Qualcomm_Linux/QCS6490/provision.zip
+unzip provision.zip -d provision
+qdl -s ufs provision/prog_firehose_ddr.elf provision/provision_1_3.xml
+```
+
+`qdl` reports `UFS provisioning succeeded`. Power-cycle the board back into
+EDL, then flash the UFS tarball as below. Provisioning erases the whole UFS,
+so only repeat it to recover a device whose LUN layout is wrong.
 
 #### QDL bash function
 
