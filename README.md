@@ -54,8 +54,9 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 > The QCS6490 SBC (4GB) column reflects early bring-up: the board boots to a
 > login prompt from eMMC, and most of its peripherals are only confirmed to
 > probe rather than being runtime-tested. That board boots from the on-SoM
-> eMMC. A UFS variant of the SoM is in bring-up: releases carry a UFS flash
-> tarball for it (see [Flashing the QCS6490 SBC](#flashing-the-qcs6490-sbc)).
+> eMMC of the IM-SOM-6490. The IM-SOM-6491, the same SoM with 128 GB UFS 3.1
+> instead of eMMC, is in bring-up: releases carry a UFS flash tarball for it
+> (see [Flashing the QCS6490 SBC](#flashing-the-qcs6490-sbc)).
 > The Hardware / Interface / Kernel Driver columns describe the QCS8550 SBC.
 >
 > The Ubuntu column is the [Ubuntu image](#ubuntu-images) on a QCS8550 SBC
@@ -91,8 +92,8 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 | PCIe Expansion (M.2 Key-E) | M.2 Key-E slot | PCIe0 | qcom-pcie | ✅ | ✅ | ✅ | ❔ Untested, no card fitted |
 | Remote Desktop (VNC) | — | Network | — | ✅ Multimedia images | ✅ Multimedia images | ❌ | ✅ RDP (GNOME Remote Desktop) |
 | systemd-boot as ARM64 UEFI App| — | — | — | ✅ | ✅ | ✅ | ✅ |
-| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | 🚧 UFS SoM variant, flash layout only | ✅ |
-| eMMC Storage | on-SoM 32 GB eMMC | SDHC1 | sdhci-msm | — | — | ✅ | — |
+| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | 🚧 IM-SOM-6491 only, not yet tested on hardware | ✅ |
+| eMMC Storage | on-SoM 32 GB eMMC | SDHC1 | sdhci-msm | — | — | ✅ IM-SOM-6490 | — |
 | USB 3.0 Type-C | NXP PTN3222 eUSB2 redriver | DWC3 (QCOM) | dwc3-qcom | ✅ Peripheral mode | ✅ Host or peripheral mode | ✅ Peripheral mode | ✅ Peripheral mode (ADB) |
 | Video Encode (Iris VPU) | Qualcomm Iris VPU | — | qcom-iris | ✅ H.264 / HEVC | ✅ H.264 / HEVC | ❌ | ✅ H.264 / HEVC (GStreamer) |
 | Video Decode (Iris VPU) | Qualcomm Iris VPU | — | qcom-iris | ✅ H.264 / HEVC | ✅ H.264 / HEVC | ❌ | ✅ H.264 / HEVC (GStreamer, FFmpeg for H.264) |
@@ -432,8 +433,8 @@ firmware, flash XMLs and QDL programmer:
 | QCS8550 | minimal | `qcom-minimal-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
 | QCS8550 | multimedia | `qcom-multimedia-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
 | QCS8550 | multimedia with proprietary components | `qcom-multimedia-proprietary-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
-| QCS6490 | minimal (eMMC SoM) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz` |
-| QCS6490 | minimal (UFS SoM) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` |
+| QCS6490 | minimal (IM-SOM-6490, eMMC) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz` |
+| QCS6490 | minimal (IM-SOM-6491, UFS) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` |
 | QCS8550 | [Ubuntu 26.04 desktop](#ubuntu-images) | `ubuntu-desktop-imdt-8550-sbc.qcomflash.tar.zst` |
 | QCS6490 | [Ubuntu 26.04 desktop](#ubuntu-images) | `ubuntu-desktop-imdt-6490-sbc.qcomflash.tar.zst` |
 
@@ -748,23 +749,23 @@ tarball built from the same image:
 
 | SoM | Storage | Tarball | Extracts to |
 |---|---|---|---|
-| eMMC SoM | on-SoM 32 GB eMMC | `<image>-imdt-6490-sbc.rootfs.qcomflash.tar.gz` | `<image>-imdt-6490-sbc/` |
-| UFS SoM | on-SoM UFS | `<image>-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` | `<image>-imdt-6490-sbc-ufs/` |
+| IM-SOM-6490 | 32 GB eMMC | `<image>-imdt-6490-sbc.rootfs.qcomflash.tar.gz` | `<image>-imdt-6490-sbc/` |
+| IM-SOM-6491 | 128 GB UFS 3.1 | `<image>-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` | `<image>-imdt-6490-sbc-ufs/` |
 
 Both variants are flashed with the `prog_firehose_ddr.elf` programmer, with
 `-s emmc` or `-s ufs`. The UFS tarball lays the images out across UFS LUNs 0-5,
 like the RB3 Gen 2, with the same partitions as the eMMC layout. rootfs grows
 to fill LUN0 at flash time.
 
-Flash the tarball that matches the SoM. The eMMC tarball does not boot a UFS
-SoM, and the UFS tarball does not boot an eMMC SoM.
+Flash the tarball that matches the SoM. The eMMC tarball does not boot an
+IM-SOM-6491, and the UFS tarball does not boot an IM-SOM-6490. Both SoMs run
+the same kernel and device tree, which describes the eMMC and the UFS; the
+one that is not fitted fails to probe.
 
 > [!WARNING]
-> UFS SoM support is in bring-up. The flash layout is in place, but the
-> kernel device tree does not describe the UFS controller yet, so Linux
-> cannot mount its rootfs from UFS. A factory-blank UFS device also needs its
-> LUNs provisioned once before it can be flashed, and the tarball does not do
-> this yet.
+> IM-SOM-6491 support is in bring-up and has not been tested on hardware yet.
+> A factory-blank UFS device also needs its LUNs provisioned once before it
+> can be flashed, and the tarball does not do this yet.
 
 #### QDL bash function
 
@@ -793,14 +794,14 @@ flash_qcs6490_sbc() {
 Please make sure that the board is powered and in EDL as per [these instructions](#boot-sbc-into-emergency-download-edl-mode).
 
 After unzipping a prebuilt image or an image you have built yourself, pass the
-image name, and `ufs` for a UFS SoM:
+image name, and `ufs` for an IM-SOM-6491:
 
 ```bash
-# eMMC SoM
+# IM-SOM-6490 (eMMC)
 tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz
 flash_qcs6490_sbc qcom-minimal-image
 
-# UFS SoM
+# IM-SOM-6491 (UFS)
 tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz
 flash_qcs6490_sbc qcom-minimal-image ufs
 ```
