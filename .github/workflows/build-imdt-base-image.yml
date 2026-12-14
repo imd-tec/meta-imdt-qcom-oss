@@ -108,6 +108,7 @@ jobs:
       # classes/imdt-qcomflash.bbclass) instead of the whole deploy dir.
       release-files: >-
         qcom-minimal-image-*.rootfs.qcomflash.tar.gz
+        qcom-minimal-image-*.rootfs.qcomflash-ufs.tar.gz
         qcom-multimedia-image-*.rootfs.qcomflash.tar.gz
         qcom-multimedia-proprietary-image-*.rootfs.qcomflash.tar.gz
         imdt-boot-*.tar.zst
