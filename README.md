@@ -53,9 +53,10 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 >
 > The QCS6490 SBC (4GB) column reflects early bring-up: the board boots to a
 > login prompt from eMMC, and most of its peripherals are only confirmed to
-> probe rather than being runtime-tested. That board boots from eMMC (there is
-> no UFS). The Hardware / Interface / Kernel Driver columns describe the
-> QCS8550 SBC.
+> probe rather than being runtime-tested. That board boots from the on-SoM
+> eMMC. A UFS variant of the SoM is in bring-up: releases carry a UFS flash
+> tarball for it (see [Flashing the QCS6490 SBC](#flashing-the-qcs6490-sbc)).
+> The Hardware / Interface / Kernel Driver columns describe the QCS8550 SBC.
 >
 > The Ubuntu column is the [Ubuntu image](#ubuntu-images) on a QCS8550 SBC
 > Rev 5. It uses the same kernel and firmware as the Yocto images, so ❔ means
@@ -90,7 +91,7 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 | PCIe Expansion (M.2 Key-E) | M.2 Key-E slot | PCIe0 | qcom-pcie | ✅ | ✅ | ✅ | ❔ Untested, no card fitted |
 | Remote Desktop (VNC) | — | Network | — | ✅ Multimedia images | ✅ Multimedia images | ❌ | ✅ RDP (GNOME Remote Desktop) |
 | systemd-boot as ARM64 UEFI App| — | — | — | ✅ | ✅ | ✅ | ✅ |
-| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | — | ✅ |
+| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | 🚧 UFS SoM variant, flash layout only | ✅ |
 | eMMC Storage | on-SoM 32 GB eMMC | SDHC1 | sdhci-msm | — | — | ✅ | — |
 | USB 3.0 Type-C | NXP PTN3222 eUSB2 redriver | DWC3 (QCOM) | dwc3-qcom | ✅ Peripheral mode | ✅ Host or peripheral mode | ✅ Peripheral mode | ✅ Peripheral mode (ADB) |
 | Video Encode (Iris VPU) | Qualcomm Iris VPU | — | qcom-iris | ✅ H.264 / HEVC | ✅ H.264 / HEVC | ❌ | ✅ H.264 / HEVC (GStreamer) |
@@ -431,7 +432,8 @@ firmware, flash XMLs and QDL programmer:
 | QCS8550 | minimal | `qcom-minimal-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
 | QCS8550 | multimedia | `qcom-multimedia-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
 | QCS8550 | multimedia with proprietary components | `qcom-multimedia-proprietary-image-imdt-8550-sbc.rootfs.qcomflash.tar.gz` |
-| QCS6490 | minimal | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz` |
+| QCS6490 | minimal (eMMC SoM) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz` |
+| QCS6490 | minimal (UFS SoM) | `qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` |
 | QCS8550 | [Ubuntu 26.04 desktop](#ubuntu-images) | `ubuntu-desktop-imdt-8550-sbc.qcomflash.tar.zst` |
 | QCS6490 | [Ubuntu 26.04 desktop](#ubuntu-images) | `ubuntu-desktop-imdt-6490-sbc.qcomflash.tar.zst` |
 
@@ -741,8 +743,28 @@ This writes `out/product-imdt-8550-sbc.qcomflash.tar.zst`, which flashes with
 
 ### Flashing the QCS6490 SBC
 
-The QCS6490 SBC boots from **eMMC** (there is no UFS), so it is flashed with the
-`prog_firehose_ddr.elf` programmer and `-s emmc` rather than the 8550's UFS/melf flow.
+The QCS6490 SoM comes in two storage variants, and each has its own flash
+tarball built from the same image:
+
+| SoM | Storage | Tarball | Extracts to |
+|---|---|---|---|
+| eMMC SoM | on-SoM 32 GB eMMC | `<image>-imdt-6490-sbc.rootfs.qcomflash.tar.gz` | `<image>-imdt-6490-sbc/` |
+| UFS SoM | on-SoM UFS | `<image>-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz` | `<image>-imdt-6490-sbc-ufs/` |
+
+Both variants are flashed with the `prog_firehose_ddr.elf` programmer, with
+`-s emmc` or `-s ufs`. The UFS tarball lays the images out across UFS LUNs 0-5,
+like the RB3 Gen 2, with the same partitions as the eMMC layout. rootfs grows
+to fill LUN0 at flash time.
+
+Flash the tarball that matches the SoM. The eMMC tarball does not boot a UFS
+SoM, and the UFS tarball does not boot an eMMC SoM.
+
+> [!WARNING]
+> UFS SoM support is in bring-up. The flash layout is in place, but the
+> kernel device tree does not describe the UFS controller yet, so Linux
+> cannot mount its rootfs from UFS. A factory-blank UFS device also needs its
+> LUNs provisioned once before it can be flashed, and the tarball does not do
+> this yet.
 
 #### QDL bash function
 
@@ -750,11 +772,19 @@ Append the below bash function to your `.bashrc` file:
 
 ```bash
 flash_qcs6490_sbc() {
-    local image="${1:?Usage: flash_qcs6490_sbc <image-name>}"
-    local dir="${image}-imdt-6490-sbc.rootfs.qcomflash"
-    # A release tarball extracts without the .rootfs.qcomflash suffix.
-    [ -d "$dir" ] || dir="${image}-imdt-6490-sbc"
-    qdl -s emmc -i "${dir}/" "${dir}/prog_firehose_ddr.elf" "${dir}/rawprogram"*.xml "${dir}/patch"*.xml
+    local image="${1:?Usage: flash_qcs6490_sbc <image-name> [emmc|ufs]}"
+    local storage="${2:-emmc}"
+    local suffix=""
+    case "$storage" in
+    emmc) ;;
+    ufs) suffix="-ufs" ;;
+    *) echo "storage must be emmc or ufs" >&2; return 1 ;;
+    esac
+    local dir="${image}-imdt-6490-sbc${suffix}"
+    # The eMMC tree a build leaves unpacked has the .rootfs.qcomflash suffix.
+    [ -d "$dir" ] || [ "$storage" = ufs ] || dir="${image}-imdt-6490-sbc.rootfs.qcomflash"
+    [ -d "$dir" ] || { echo "$dir not found, extract the tarball first" >&2; return 1; }
+    qdl -s "$storage" -i "${dir}/" "${dir}/prog_firehose_ddr.elf" "${dir}/rawprogram"*.xml "${dir}/patch"*.xml
 }
 ```
 
@@ -762,12 +792,22 @@ flash_qcs6490_sbc() {
 
 Please make sure that the board is powered and in EDL as per [these instructions](#boot-sbc-into-emergency-download-edl-mode).
 
-After unzipping a prebuilt image or an image you have built yourself, pass the image name as the argument:
+After unzipping a prebuilt image or an image you have built yourself, pass the
+image name, and `ufs` for a UFS SoM:
 
 ```bash
-# Flash the minimal image
+# eMMC SoM
+tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash.tar.gz
 flash_qcs6490_sbc qcom-minimal-image
+
+# UFS SoM
+tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz
+flash_qcs6490_sbc qcom-minimal-image ufs
 ```
+
+A build writes both tarballs to the deploy directory,
+`build/tmp-imdt-6490-sbc/deploy/images/imdt-6490-sbc/`. Extract the UFS one
+before flashing, as the build only keeps the eMMC tree unpacked.
 
 > [!TIP]
 > `--skipblock=sha256` performs a read and then computes the hash to
