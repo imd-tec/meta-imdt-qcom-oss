@@ -1,0 +1,80 @@
+From 695b70ac2c7eb22921fc7803c3e4c76950581754 Mon Sep 17 00:00:00 2001
+From: William Bright <william.bright@imd-tec.com>
+Date: Mon, 14 Dec 2026 10:38:54 +0000
+Subject: [PATCH] arm64: dts: qcom: qcs6490-imdt-som: Describe the UFS of the
+ IM-SOM-6491
+
+The IM-SOM-6491 is the IM-SOM-6490 with a 128 GB UFS 3.1 in place of
+the eMMC. Enable the UFS host and PHY with the SoM's rails, VCC from
+L7B, VCCQ and VCCQ2 from L9B, and the PHY from L10C and L6B, as on the
+RB3 Gen 2.
+
+Both SoMs share this DT, as sc7280-idp does, and the storage that is
+not fitted fails to probe. Drop the ICE as on SDCC1, since nothing
+needs inline encryption.
+
+Upstream-Status: Pending
+Signed-off-by: William Bright <william.bright@imd-tec.com>
+---
+ arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts |  2 +-
+ .../arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi | 27 ++++++++++++++++++-
+ 2 files changed, 27 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+index 0472f77a1fb9..27940561e2da 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
++++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-sbc.dts
+@@ -795,7 +795,7 @@ &remoteproc_cdsp {
+ /* On-SoM 32 GB eMMC */
+ &sdhc_1 {
+ 	/*
+-	 * This board boots from eMMC, not UFS. UEFI's CryptoDxe only fixes up
++	 * The eMMC SoM boots from eMMC, not UFS. UEFI's CryptoDxe only fixes up
+ 	 * (unlocks) the UFS inline-crypto engine -- the boot log shows
+ 	 * "CryptoDxeFixupEventNotifyFunc: ufs node not found in device tree" --
+ 	 * so the SDCC1 ICE at 0x7c8000 is left owned by TrustZone. When the HLOS
+diff --git a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
+index 76cf42ae9267..b487a5de18f9 100644
+--- a/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
++++ b/arch/arm64/boot/dts/qcom/qcs6490-imdt-som.dtsi
+@@ -76,7 +76,7 @@ vreg_l6b_1p2: ldo6 {
+ 		};
+ 
+ 		/*
+-		 * eMMC VCC. The SoM net is labelled VREG_L7B_2P5 but the
++		 * eMMC and UFS VCC. The SoM net is labelled VREG_L7B_2P5 but the
+ 		 * rail is programmed to the standard 2.952 V used by all
+ 		 * QCM6490 platforms.
+ 		 */
+@@ -295,3 +295,28 @@ &pmk8350_rtc {
+ 
+ 	status = "okay";
+ };
++
++/*
++ * 128 GB UFS 3.1 on IM-SOM-6491, not fitted on the eMMC IM-SOM-6490.
++ * No inline encryption is needed, so leave the ICE to TrustZone as on SDCC1.
++ */
++&ufs_mem_hc {
++	/delete-property/ qcom,ice;
++
++	reset-gpios = <&tlmm 175 GPIO_ACTIVE_LOW>;
++	vcc-supply = <&vreg_l7b_2p952>;
++	vcc-max-microamp = <800000>;
++	vccq-supply = <&vreg_l9b_1p2>;
++	vccq-max-microamp = <900000>;
++	vccq2-supply = <&vreg_l9b_1p2>;
++	vccq2-max-microamp = <900000>;
++
++	status = "okay";
++};
++
++&ufs_mem_phy {
++	vdda-phy-supply = <&vreg_l10c_0p88>;
++	vdda-pll-supply = <&vreg_l6b_1p2>;
++
++	status = "okay";
++};
+-- 
+2.34.1
+
