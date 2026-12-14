@@ -92,7 +92,7 @@ The images are built on top of the [meta-qcom-distro](https://github.com/qualcom
 | PCIe Expansion (M.2 Key-E) | M.2 Key-E slot | PCIe0 | qcom-pcie | ✅ | ✅ | ✅ | ❔ Untested, no card fitted |
 | Remote Desktop (VNC) | — | Network | — | ✅ Multimedia images | ✅ Multimedia images | ❌ | ✅ RDP (GNOME Remote Desktop) |
 | systemd-boot as ARM64 UEFI App| — | — | — | ✅ | ✅ | ✅ | ✅ |
-| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | 🚧 IM-SOM-6491 only, not yet tested on hardware | ✅ |
+| UFS Storage | — | UFS | ufshcd | ✅ | ✅ | ✅ IM-SOM-6491 only | ✅ |
 | eMMC Storage | on-SoM 32 GB eMMC | SDHC1 | sdhci-msm | — | — | ✅ IM-SOM-6490 | — |
 | USB 3.0 Type-C | NXP PTN3222 eUSB2 redriver | DWC3 (QCOM) | dwc3-qcom | ✅ Peripheral mode | ✅ Host or peripheral mode | ✅ Peripheral mode | ✅ Peripheral mode (ADB) |
 | Video Encode (Iris VPU) | Qualcomm Iris VPU | — | qcom-iris | ✅ H.264 / HEVC | ✅ H.264 / HEVC | ❌ | ✅ H.264 / HEVC (GStreamer) |
@@ -762,9 +762,6 @@ IM-SOM-6491, and the UFS tarball does not boot an IM-SOM-6490. Both SoMs run
 the same kernel and device tree, which describes the eMMC and the UFS; the
 one that is not fitted fails to probe.
 
-> [!WARNING]
-> IM-SOM-6491 support is in bring-up and has not been tested on hardware yet.
-
 #### Provisioning the UFS (IM-SOM-6491 only)
 
 A factory-blank UFS has no LUNs, so it must be provisioned once before its
@@ -780,9 +777,14 @@ unzip provision.zip -d provision
 qdl -s ufs provision/prog_firehose_ddr.elf provision/provision_1_3.xml
 ```
 
-`qdl` reports `UFS provisioning succeeded`. Power-cycle the board back into
-EDL, then flash the UFS tarball as below. Provisioning erases the whole UFS,
-so only repeat it to recover a device whose LUN layout is wrong.
+`qdl` reports `UFS provisioning succeeded`. The board resets and, with nothing
+to boot yet, comes back in EDL, so flash the UFS tarball as below. Provisioning
+erases the whole UFS, so only repeat it to recover a device whose LUN layout is
+wrong.
+
+Do not pass `qdl` the `-l` (`--finalize-provisioning`) option. It locks the
+UFS configuration permanently, and `qdl` refuses it for this XML, which leaves
+the configuration unlocked.
 
 #### QDL bash function
 
