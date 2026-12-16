@@ -360,8 +360,10 @@ adb reboot
 #### QCS6490 SBC
 
 The FIT is on the A/B partitions `dtb_a` and `dtb_b`, which are not mounted by
-default, and there is a single config entry. Edit both slots so the board boots
-the same device tree whichever slot it uses:
+default. It has two config entries: 1 for SoM 01 and 2 for SoM 02, which UEFI
+picks from the CDT (see [SoM revision](#som-revision)). Edit the entry for
+your SoM, `-i 1` or `-i 2`, in both slots so the board boots the same device
+tree whichever slot it uses:
 
 ```bash
 adb shell 'mkdir -p /mnt/dtb; for p in dtb_a dtb_b; do
@@ -762,6 +764,37 @@ IM-SOM-6491, and the UFS tarball does not boot an IM-SOM-6490. Both SoMs run
 the same kernel and device tree, which describes the eMMC and the UFS; the
 one that is not fitted fails to probe.
 
+#### SoM revision
+
+The SoM revision is not readable from hardware, so it is set by the CDT,
+which UEFI uses to pick the FIT config. SoM 02 changes the camera routing,
+so a board with the wrong CDT boots a device tree for the other revision.
+
+| SoM | CDT | CDT major version | FIT config |
+|---|---|---|---|
+| 01 | `cdt_core_kit.bin` | 1 | `qcom,qcs6490-iot` |
+| 02 (default) | `cdt_imdt_6490_som2.bin` | 2 | `qcom,qcs6490-iot-r2.0` |
+
+`flash_qcs6490_sbc` writes the CDT for the revision you pass it, `som2` by
+default. To reprogram only the CDT, copy the one you want to `cdt.bin` and
+flash the rawprogram file that holds the `cdt` partition (`rawprogram3.xml`
+for UFS):
+
+```bash
+dir=<image>-imdt-6490-sbc-ufs
+cp "${dir}/cdt_core_kit.bin" "${dir}/cdt.bin"   # or cdt_imdt_6490_som2.bin
+qdl -s ufs -i "${dir}/" "${dir}/prog_firehose_ddr.elf" "${dir}/rawprogram3.xml"
+```
+
+To read the revision from Linux, check the CDT major version:
+
+```bash
+mount -t debugfs none /sys/kernel/debug 2>/dev/null
+echo $(( $(cat /sys/kernel/debug/qcom_socinfo/platform_version) >> 16 ))
+```
+
+This prints `1` on SoM 01 and `2` on SoM 02.
+
 #### Provisioning the UFS (IM-SOM-6491 only)
 
 A factory-blank UFS has no LUNs, so it must be provisioned once before its
@@ -792,18 +825,27 @@ Append the below bash function to your `.bashrc` file:
 
 ```bash
 flash_qcs6490_sbc() {
-    local image="${1:?Usage: flash_qcs6490_sbc <image-name> [emmc|ufs]}"
+    local image="${1:?Usage: flash_qcs6490_sbc <image-name> [emmc|ufs] [som2|som1]}"
     local storage="${2:-emmc}"
+    local som="${3:-som2}"
+    local cdt
     local suffix=""
     case "$storage" in
     emmc) ;;
     ufs) suffix="-ufs" ;;
     *) echo "storage must be emmc or ufs" >&2; return 1 ;;
     esac
+    case "$som" in
+    som1) cdt=cdt_core_kit.bin ;;
+    som2) cdt=cdt_imdt_6490_som2.bin ;;
+    *) echo "SoM revision must be som1 or som2" >&2; return 1 ;;
+    esac
     local dir="${image}-imdt-6490-sbc${suffix}"
     # The eMMC tree a build leaves unpacked has the .rootfs.qcomflash suffix.
     [ -d "$dir" ] || [ "$storage" = ufs ] || dir="${image}-imdt-6490-sbc.rootfs.qcomflash"
     [ -d "$dir" ] || { echo "$dir not found, extract the tarball first" >&2; return 1; }
+    # Program the CDT for this SoM revision (written to the cdt partition).
+    cp "${dir}/${cdt}" "${dir}/cdt.bin"
     qdl -s "$storage" -i "${dir}/" "${dir}/prog_firehose_ddr.elf" "${dir}/rawprogram"*.xml "${dir}/patch"*.xml
 }
 ```
@@ -813,7 +855,7 @@ flash_qcs6490_sbc() {
 Please make sure that the board is powered and in EDL as per [these instructions](#boot-sbc-into-emergency-download-edl-mode).
 
 After unzipping a prebuilt image or an image you have built yourself, pass the
-image name, and `ufs` for an IM-SOM-6491:
+image name, `ufs` for an IM-SOM-6491, and `som1` for a SoM 01:
 
 ```bash
 # IM-SOM-6490 (eMMC)
@@ -823,6 +865,9 @@ flash_qcs6490_sbc qcom-minimal-image
 # IM-SOM-6491 (UFS)
 tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz
 flash_qcs6490_sbc qcom-minimal-image ufs
+
+# IM-SOM-6490 SoM 01 (eMMC)
+flash_qcs6490_sbc qcom-minimal-image emmc som1
 ```
 
 A build writes both tarballs to the deploy directory,
@@ -1014,6 +1059,19 @@ carrier CSI0 to CSI3 (J40, J57, J35, J58),
 time, and the FIT applies `-csi2` by default. Select another one in the
 `qcom_qcs6490-iot` line of `imdt-fit-dtb-compatible.inc`. CSI4 (J59) is
 not supported, as its I2C does not reach the 6490 SoM.
+
+SoM 02 routes the connectors to other CSI PHYs and moves two camera
+resets, so it has its own overlays, `qcs6490-imdt-sbc-som2-ar1335-csi0`
+to `-csi3`. The SoM 02 FIT config (`qcom_qcs6490-iot-r2.0`) applies
+`-csi0` (J40) by default. On SoM 02, J40 and J57 stream. The sensors on
+J35 and J58 probe but send no frames yet.
+
+| Connector | SoM 01 CSI PHY | SoM 02 CSI PHY | SoM 02 reset GPIO |
+|---|---|---|---|
+| J40 (CSI0) | 3 | 3 | 105 |
+| J57 (CSI1) | 0 | 4 | 116 |
+| J35 (CSI2) | 1 | 0 | 78 |
+| J58 (CSI3) | 2 | 1 | 20 |
 
 `qcs6490-ar1335.service` sets up the pipeline at boot
 (`/usr/sbin/qcs6490-ar1335.sh`), using whichever CSI PHY the applied
