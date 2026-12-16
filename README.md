@@ -360,8 +360,8 @@ adb reboot
 #### QCS6490 SBC
 
 The FIT is on the A/B partitions `dtb_a` and `dtb_b`, which are not mounted by
-default. It has two config entries: 1 for SoM 01 and 2 for SoM 02, which UEFI
-picks from the CDT (see [SoM revision](#som-revision)). Edit the entry for
+default. It has two config entries: 1 for SoM Rev1 and 2 for SoM Rev2, which
+UEFI picks from the CDT (see [SoM revision](#som-revision)). Edit the entry for
 your SoM, `-i 1` or `-i 2`, in both slots so the board boots the same device
 tree whichever slot it uses:
 
@@ -767,13 +767,13 @@ one that is not fitted fails to probe.
 #### SoM revision
 
 The SoM revision is not readable from hardware, so it is set by the CDT,
-which UEFI uses to pick the FIT config. SoM 02 changes the camera routing,
+which UEFI uses to pick the FIT config. SoM Rev2 changes the camera routing,
 so a board with the wrong CDT boots a device tree for the other revision.
 
 | SoM | CDT | CDT major version | FIT config |
 |---|---|---|---|
-| 01 | `cdt_core_kit.bin` | 1 | `qcom,qcs6490-iot` |
-| 02 (default) | `cdt_imdt_6490_som2.bin` | 2 | `qcom,qcs6490-iot-r2.0` |
+| Rev1 | `cdt_core_kit.bin` | 1 | `qcom,qcs6490-iot` |
+| Rev2 (default) | `cdt_imdt_6490_som2.bin` | 2 | `qcom,qcs6490-iot-r2.0` |
 
 `flash_qcs6490_sbc` writes the CDT for the revision you pass it, `som2` by
 default. To reprogram only the CDT, copy the one you want to `cdt.bin` and
@@ -793,7 +793,7 @@ mount -t debugfs none /sys/kernel/debug 2>/dev/null
 echo $(( $(cat /sys/kernel/debug/qcom_socinfo/platform_version) >> 16 ))
 ```
 
-This prints `1` on SoM 01 and `2` on SoM 02.
+This prints `1` on SoM Rev1 and `2` on SoM Rev2.
 
 #### Provisioning the UFS (IM-SOM-6491 only)
 
@@ -855,7 +855,7 @@ flash_qcs6490_sbc() {
 Please make sure that the board is powered and in EDL as per [these instructions](#boot-sbc-into-emergency-download-edl-mode).
 
 After unzipping a prebuilt image or an image you have built yourself, pass the
-image name, `ufs` for an IM-SOM-6491, and `som1` for a SoM 01:
+image name, `ufs` for an IM-SOM-6491, and `som1` for a SoM Rev1:
 
 ```bash
 # IM-SOM-6490 (eMMC)
@@ -866,7 +866,7 @@ flash_qcs6490_sbc qcom-minimal-image
 tar -xzf qcom-minimal-image-imdt-6490-sbc.rootfs.qcomflash-ufs.tar.gz
 flash_qcs6490_sbc qcom-minimal-image ufs
 
-# IM-SOM-6490 SoM 01 (eMMC)
+# IM-SOM-6490 SoM Rev1 (eMMC)
 flash_qcs6490_sbc qcom-minimal-image emmc som1
 ```
 
@@ -1053,7 +1053,7 @@ The video device numbers depend on the overlays applied, so take them from the
 service output, or run `/usr/sbin/qcs8550-ar1335.sh` again to print them.
 All the cameras can stream at the same time, at about 29 fps each.
 
-On the QCS6490 SBC (SoM 01) there is an AR1335 overlay for each of
+On the QCS6490 SBC (SoM Rev1) there is an AR1335 overlay for each of
 carrier CSI0 to CSI3 (J40, J57, J35, J58),
 `qcs6490-imdt-sbc-ar1335-csi0` to `-csi3`. Only one can be applied at a
 time, and the FIT applies `-csi2` by default. Select another one in the
