@@ -1063,8 +1063,7 @@ not supported, as its I2C does not reach the 6490 SoM.
 SoM 02 routes the connectors to other CSI PHYs and moves two camera
 resets, so it has its own overlays, `qcs6490-imdt-sbc-som2-ar1335-csi0`
 to `-csi3`. The SoM 02 FIT config (`qcom_qcs6490-iot-r2.0`) applies
-`-csi0` (J40) by default. On SoM 02, J40 and J57 stream. The sensors on
-J35 and J58 probe but send no frames yet.
+`-csi0` (J40) by default.
 
 | Connector | SoM 01 CSI PHY | SoM 02 CSI PHY | SoM 02 reset GPIO |
 |---|---|---|---|
