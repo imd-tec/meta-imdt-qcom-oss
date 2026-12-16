@@ -57,6 +57,7 @@ SRC_URI:append = " \
     file://0047-arm64-dts-qcom-qcs6490-imdt-sbc-Describe-the-audio-c.patch \
     file://0048-arm64-dts-qcom-qcs6490-imdt-sbc-Enable-DisplayPort-o.patch \
     file://0049-arm64-dts-qcom-qcs6490-imdt-som-Describe-the-UFS-of-.patch \
+    file://0050-arm64-dts-qcom-qcs6490-imdt-sbc-Add-AR1335-overlays-.patch \
     file://configs/imdt.cfg \
     file://configs/ubuntu-support.cfg \
 "
