@@ -1060,18 +1060,6 @@ time, and the FIT applies `-csi2` by default. Select another one in the
 `qcom_qcs6490-iot` line of `imdt-fit-dtb-compatible.inc`. CSI4 (J59) is
 not supported, as its I2C does not reach the 6490 SoM.
 
-SoM 02 routes the connectors to other CSI PHYs and moves two camera
-resets, so it has its own overlays, `qcs6490-imdt-sbc-som2-ar1335-csi0`
-to `-csi3`. The SoM 02 FIT config (`qcom_qcs6490-iot-r2.0`) applies
-`-csi0` (J40) by default.
-
-| Connector | SoM 01 CSI PHY | SoM 02 CSI PHY | SoM 02 reset GPIO |
-|---|---|---|---|
-| J40 (CSI0) | 3 | 3 | 105 |
-| J57 (CSI1) | 0 | 4 | 116 |
-| J35 (CSI2) | 1 | 0 | 78 |
-| J58 (CSI3) | 2 | 1 | 20 |
-
 `qcs6490-ar1335.service` sets up the pipeline at boot
 (`/usr/sbin/qcs6490-ar1335.sh`), using whichever CSI PHY the applied
 overlay connects the sensor to. Stream from the `msm_vfe0_video0` node:
