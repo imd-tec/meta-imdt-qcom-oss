@@ -134,7 +134,7 @@ ports listed, the suite reports `skip`.
 
 | Board | Cameras |
 |---|---|
-| `8550-8gb-1` (pi-tester-3) | CSI0, CSI4 |
+| `8550-8gb-1` (pi-tester-3) | None. CSI0 and CSI4 hold AR2020s, which are not tested yet |
 | `8550-8gb-2` (pi-tester-9) | CSI2, CSI3, CSI5, CSI7 |
 
 | Test Case | Description |

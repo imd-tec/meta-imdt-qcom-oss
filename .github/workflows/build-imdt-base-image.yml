@@ -263,7 +263,7 @@ jobs:
   # lava-tests.yml from the board tag. Flags are always explicit: GHA loose
   # equality coerces null and false both to 0, so an absent key can't be
   # defaulted with `!= false` at the call site.
-  # 8550-8gb-1 is pi-tester-3's board, with AR1335s on CSI0 and CSI4.
+  # 8550-8gb-1 is pi-tester-3's board. CSI0 and CSI4 now carry AR2020s.
   lava-8gb-1:
     needs: [setup, build]
     if: needs.build.result == 'success'
@@ -276,7 +276,8 @@ jobs:
       image-name: ${{ matrix.image-name }}
       board-tag: '8550-8gb-1'
       mem-min-mb: '4500'
-      camera-ports: '0 4'
+      # The AR2020s have no LAVA tests yet, so the camera suites are skipped.
+      camera-ports: ''
       # No SD card inserted in this fixture — flip once a card is fitted.
       has-sdcard: false
       # Rev 5 IW610 (Murata LBES0ZZ2LL) on SDIO, driven by moal.
